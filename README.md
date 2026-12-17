@@ -9,9 +9,9 @@ Drive Philips Hue lights from your heart rate. An ESP32-S3 listens to a Garmin w
 
 Everything is configured from a web page served by the board itself.
 
-> **Status:** early. The zone and pattern logic has host-side unit tests and the web UI
-> has been exercised against a mock device. The firmware has not yet been verified on real
-> hardware (see [Known limitations](#known-limitations)).
+> **Status:** early. The zone and pattern logic has host-side unit tests, the web UI has been
+> exercised against a mock device, and CI compiles the firmware for the ESP32-S3. It has not yet
+> been run on real hardware (see [Known limitations](#known-limitations)).
 
 ## How it works
 
