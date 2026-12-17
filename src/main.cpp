@@ -29,24 +29,49 @@ void applyConfig() {
   hueConfigure(g_cfg.hueIp, g_cfg.hueKey, g_cfg.transitionMs);
 }
 
+static bool g_wifiUp = false;
+
+static void onWifiUp() {
+  g_wifiUp = true;
+  Serial.printf("wifi: connected, http://%s/\n", WiFi.localIP().toString().c_str());
+  MDNS.begin("hr-hue");
+  MDNS.addService("http", "tcp", 80);
+}
+
 static void startWifi() {
+  WiFi.onEvent([](arduino_event_id_t, arduino_event_info_t info) {
+    Serial.printf("wifi: disconnected, reason %d\n", info.wifi_sta_disconnected.reason);
+  }, ARDUINO_EVENT_WIFI_STA_DISCONNECTED);
   WiFi.setHostname("hr-hue");
+  WiFi.setAutoReconnect(true);
   if (g_cfg.wifiSsid.length()) {
     WiFi.mode(WIFI_STA);
     WiFi.begin(g_cfg.wifiSsid.c_str(), g_cfg.wifiPass.c_str());
     uint32_t t0 = millis();
-    while (WiFi.status() != WL_CONNECTED && millis() - t0 < 15000) delay(250);
+    while (WiFi.status() != WL_CONNECTED && millis() - t0 < 30000) delay(250);
   }
   if (WiFi.status() == WL_CONNECTED) {
-    Serial.printf("wifi: connected, http://%s/\n", WiFi.localIP().toString().c_str());
-    MDNS.begin("hr-hue");
-    MDNS.addService("http", "tcp", 80);
+    onWifiUp();
   } else {
     // Setup mode: open AP so the UI can be reached to enter Wi-Fi details.
+    // The station keeps trying in the background (it is already connecting; do not call begin() again).
     WiFi.mode(WIFI_AP_STA);
     WiFi.softAP("HR-Hue-Setup");
     Serial.printf("wifi: setup AP 'HR-Hue-Setup', http://%s/\n", WiFi.softAPIP().toString().c_str());
-    if (g_cfg.wifiSsid.length()) WiFi.begin(g_cfg.wifiSsid.c_str(), g_cfg.wifiPass.c_str());
+  }
+}
+
+// Called from loop(): if the station joins after the setup AP was started, finish bringing it up.
+static void wifiPoll() {
+  static uint32_t last = 0;
+  if (millis() - last < 2000) return;
+  last = millis();
+  if (!g_wifiUp && WiFi.status() == WL_CONNECTED) {
+    onWifiUp();
+    if (WiFi.softAPgetStationNum() == 0) WiFi.mode(WIFI_STA);  // drop the setup AP once nobody is using it
+  } else if (g_wifiUp && WiFi.status() != WL_CONNECTED) {
+    g_wifiUp = false;  // lost the link; auto-reconnect will bring it back and we re-announce
+    Serial.println("wifi: link lost, reconnecting");
   }
 }
 
@@ -87,11 +112,13 @@ void setup() {
   hueBegin();
   applyConfig();
   startWifi();
+  hrBleStartScanning();
   webBegin();
 }
 
 void loop() {
   webLoop();
+  wifiPoll();
 
   static uint32_t lastTick = 0;
   uint32_t now = millis();

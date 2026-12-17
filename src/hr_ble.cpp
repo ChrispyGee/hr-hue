@@ -13,12 +13,13 @@ static String g_devName;
 static std::vector<SeenDevice> g_seen;
 static NimBLEClient* g_client = nullptr;
 static volatile bool g_rescan = false;
+static volatile bool g_go = false;
 
 class ClientCb : public NimBLEClientCallbacks {
-  void onConnect(NimBLEClient*) override {}
+  void onConnect(NimBLEClient*) override { Serial.println("ble: link up"); }
   void onDisconnect(NimBLEClient*, int reason) override {
     g_connected = false;
-    Serial.println("ble: disconnected");
+    Serial.printf("ble: disconnected (reason %d)\n", reason);
   }
 };
 static ClientCb g_clientCb;
@@ -45,13 +46,17 @@ static bool connectTo(NimBLEAdvertisedDevice& dev) {
     g_client->setClientCallbacks(&g_clientCb, false);
     g_client->setConnectTimeout(8000);
   }
-  if (!g_client->connect(&dev)) return false;
-  NimBLERemoteService* svc = g_client->getService(kHrService);
-  NimBLERemoteCharacteristic* ch = svc ? svc->getCharacteristic(kHrChar) : nullptr;
-  if (!ch || !ch->canNotify() || !ch->subscribe(true, onNotify)) {
-    g_client->disconnect();
+  Serial.printf("ble: connecting to %s (%s)\n", dev.getName().c_str(), dev.getAddress().toString().c_str());
+  if (!g_client->connect(&dev)) {
+    Serial.printf("ble: connect failed (error %d)\n", g_client->getLastError());
     return false;
   }
+  NimBLERemoteService* svc = g_client->getService(kHrService);
+  if (!svc) { Serial.println("ble: heart rate service 0x180D not found"); g_client->disconnect(); return false; }
+  NimBLERemoteCharacteristic* ch = svc->getCharacteristic(kHrChar);
+  if (!ch) { Serial.println("ble: characteristic 0x2A37 not found"); g_client->disconnect(); return false; }
+  if (!ch->canNotify()) { Serial.println("ble: 0x2A37 cannot notify"); g_client->disconnect(); return false; }
+  if (!ch->subscribe(true, onNotify)) { Serial.println("ble: subscribe failed"); g_client->disconnect(); return false; }
   g_devName = String(dev.getName().c_str());
   g_connected = true;
   Serial.printf("ble: connected to %s (%s)\n", g_devName.c_str(), dev.getAddress().toString().c_str());
@@ -59,7 +64,9 @@ static bool connectTo(NimBLEAdvertisedDevice& dev) {
 }
 
 static void bleTask(void*) {
+  while (!g_go) vTaskDelay(pdMS_TO_TICKS(100));  // keep the radio free while Wi-Fi associates
   NimBLEDevice::init("hr-hue");
+  Serial.println("ble: started, scanning for heart-rate devices");
   NimBLEScan* scan = NimBLEDevice::getScan();
   scan->setActiveScan(true);
   scan->setInterval(100);
@@ -82,9 +89,14 @@ static void bleTask(void*) {
 
     NimBLEAdvertisedDevice* pick = nullptr;
     std::vector<SeenDevice> seen;
+    Serial.printf("ble: scan done, %d devices, filter addr='%s' name='%s'\n", (int)res.getCount(), fAddr.c_str(), fName.c_str());
     for (int i = 0; i < res.getCount(); i++) {
       NimBLEAdvertisedDevice dev = *res.getDevice(i);
-      if (!dev.isAdvertisingService(kHrService)) continue;
+      bool hr = dev.isAdvertisingService(kHrService);
+      // Log HR devices and any named device (Garmin may advertise HR only while broadcasting).
+      if (hr || dev.haveName())
+        Serial.printf("ble:   %s %s rssi %d%s\n", dev.getAddress().toString().c_str(), dev.getName().c_str(), dev.getRSSI(), hr ? " [HR]" : "");
+      if (!hr) continue;
       seen.push_back({String(dev.getName().c_str()), String(dev.getAddress().toString().c_str()), dev.getRSSI()});
       if (!pick && matches(dev, fAddr, fName)) pick = new NimBLEAdvertisedDevice(dev);
     }
@@ -100,6 +112,8 @@ static void bleTask(void*) {
     vTaskDelay(pdMS_TO_TICKS(g_connected ? 100 : 1500));
   }
 }
+
+void hrBleStartScanning() { g_go = true; }
 
 void hrBleBegin() {
   g_mu = xSemaphoreCreateMutex();

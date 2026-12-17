@@ -116,6 +116,7 @@ small{color:var(--mut)}
 const $=id=>document.getElementById(id);
 const ZN=['Rest (below zone 1)','Zone 1','Zone 2','Zone 3','Zone 4','Zone 5','No signal'];
 let cfg=null, lights=[];
+const sortLights=a=>a.slice().sort((x,y)=>(x.name||'').localeCompare(y.name||'',undefined,{numeric:true,sensitivity:'base'}));
 const PATS=[['gradient','Gradient'],['solid','Solid (first colour)'],['bands','Bands'],['mirror','Mirror (symmetric)'],['reverse','Reverse'],['level','Level bar (fills with HR)']];
 const MODES=[['gradient','Gradient strip'],['colour','Single colour'],['brightness','Brightness only'],['onoff','On / off']];
 function msg(t){const m=$('msg');m.textContent=t;m.style.display='block';clearTimeout(msg.t);msg.t=setTimeout(()=>m.style.display='none',4000)}
@@ -206,7 +207,7 @@ function addOut(){
 async function loadLights(){
   const r=await api('/api/hue/lights');
   if(r.ok===false){msg(r.message);return}
-  lights=r;fillAdd();renderOuts();msg('Loaded '+lights.length+' lights')}
+  lights=sortLights(r);fillAdd();renderOuts();msg('Loaded '+lights.length+' lights')}
 async function discover(){const r=await api('/api/hue/discover');if(r.ok){$('hueIp').value=r.ip;msg('Found '+r.ip)}else msg(r.message)}
 async function pair(){const r=await api('/api/hue/pair',{ip:$('hueIp').value.trim()});msg(r.message);
   if(r.ok){const k=cfg.outputs;cfg=await api('/api/config');cfg.outputs=cfg.outputs.length?cfg.outputs:k;fill();loadLights()}}
@@ -259,7 +260,7 @@ async function poll(){
   setTimeout(poll,1500);
 }
 (async()=>{cfg=await api('/api/config');fill();
-  if(cfg.hue.keySet&&cfg.hue.ip){const r=await api('/api/hue/lights');if(Array.isArray(r)){lights=r;fillAdd();renderOuts()}}
+  if(cfg.hue.keySet&&cfg.hue.ip){const r=await api('/api/hue/lights');if(Array.isArray(r)){lights=sortLights(r);fillAdd();renderOuts()}}
   poll()})();
 </script></body></html>
 )HTML";

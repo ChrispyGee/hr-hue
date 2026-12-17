@@ -8,7 +8,8 @@ struct SeenDevice {
   int rssi;
 };
 
-void hrBleBegin();
+void hrBleBegin();  // creates the task and mutex; scanning waits for hrBleStartScanning()
+void hrBleStartScanning();  // call once Wi-Fi has settled
 void hrBleSetFilter(const String& addr, const String& name);
 void hrBleRescan();  // drop the current connection and scan again
 bool hrBleConnected();
