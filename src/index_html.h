@@ -1,0 +1,265 @@
+#pragma once
+#include <pgmspace.h>
+
+static const char INDEX_HTML[] PROGMEM = R"HTML(<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HR Hue</title>
+<style>
+:root{--bg:#14161a;--card:#1e2127;--fg:#e8eaed;--mut:#9aa0a6;--acc:#4da3ff;--bad:#ff6b6b;--ok:#5bd68a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px system-ui,sans-serif}
+main{max-width:760px;margin:0 auto;padding:12px}
+h1{font-size:20px;margin:8px 0}h2{font-size:16px;margin:0 0 10px}
+section{background:var(--card);border-radius:10px;padding:14px;margin:12px 0}
+label{display:block;margin:8px 0 3px;color:var(--mut);font-size:13px}
+input,select,button{font:inherit;padding:7px 9px;border-radius:6px;border:1px solid #3a3f47;background:#111317;color:var(--fg)}
+input[type=text],input[type=password],input[type=number],select{width:100%}
+input[type=color]{padding:0;width:38px;height:32px}
+input[type=checkbox]{width:auto}
+button{background:var(--acc);color:#04121f;border:0;cursor:pointer;font-weight:600}
+button.sec{background:#2d3138;color:var(--fg)}
+.row{display:flex;gap:8px;align-items:end;flex-wrap:wrap}.row>*{flex:1;min-width:90px}
+.row>button{flex:0 0 auto}
+#bpm{font-size:64px;font-weight:700;line-height:1}
+.pill{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;background:#2d3138;margin-right:5px}
+.pill.ok{background:#1d4a2e;color:var(--ok)}.pill.bad{background:#4a2020;color:var(--bad)}
+.zone{border-top:1px solid #2d3138;padding:10px 0}.zone b{display:inline-block;min-width:110px}
+.cols{display:inline-flex;gap:4px;vertical-align:middle;margin:0 8px}
+.grad{height:10px;border-radius:5px;margin-top:6px}
+#msg{position:sticky;bottom:8px;background:#000c;padding:8px 12px;border-radius:8px;display:none}
+small{color:var(--mut)}
+</style></head><body><main>
+<h1>HR Hue</h1>
+
+<section id="live">
+  <div class="row" style="align-items:center">
+    <div><div id="bpm">--</div><small>bpm</small></div>
+    <div id="pills"></div>
+  </div>
+  <div id="zonebar" class="grad" style="height:14px"></div>
+</section>
+
+<section>
+  <h2>Watch</h2>
+  <small>On the watch enable broadcast heart rate (Settings → Sensors &amp; Accessories → Wrist Heart Rate).</small>
+  <div id="devs" style="margin:8px 0"></div>
+  <div class="row">
+    <div><label>Selected watch address</label><input type="text" id="watchAddr" placeholder="blank = first heart-rate device seen"></div>
+    <div><label>…or name contains</label><input type="text" id="watchName" placeholder="e.g. fenix"></div>
+    <button class="sec" onclick="rescan()">Rescan</button>
+  </div>
+</section>
+
+<section>
+  <h2>Hue Bridge</h2>
+  <div class="row">
+    <div><label>Bridge IP</label><input type="text" id="hueIp"></div>
+    <button class="sec" onclick="discover()">Find</button>
+    <button onclick="pair()">Pair</button>
+  </div>
+  <small>Press the round link button on the bridge, then click Pair within 30 s. <span id="keystate"></span></small>
+  <div class="row"><button class="sec" onclick="loadLights()">Load lights from bridge</button></div>
+  <label>Colour transition (ms)</label><input type="number" id="transitionMs" min="0" max="10000" step="100">
+</section>
+
+<section>
+  <h2>Lights</h2>
+  <small>Choose how each light reacts. Gradient strips show the zone colours as a pattern; colour bulbs show one colour;
+  dimmable bulbs change brightness only; any light or plug can simply switch on/off at a BPM.</small>
+  <div id="outs"></div>
+  <div class="row" style="margin-top:8px"><div><select id="addSel"></select></div><button class="sec" onclick="addOut()">+ Add light</button></div>
+</section>
+
+<section>
+  <h2>Zones &amp; colours</h2>
+  <div class="row">
+    <div><label>Max HR (bpm)</label><input type="number" id="maxHr"></div>
+    <div><label>Step-down margin (bpm)</label><input type="number" id="hyst"></div>
+    <div><label>Hold before change (s)</label><input type="number" id="dwellSec"></div>
+    <div><label>Signal timeout (s)</label><input type="number" id="timeoutSec"></div>
+  </div>
+  <label>Zone lower bounds (% of max)</label>
+  <div class="row" id="pcts"></div>
+  <div id="zones"></div>
+</section>
+
+<section>
+  <h2>Test</h2>
+  <div class="row">
+    <div><label>Show colours of</label><select id="testZone"></select></div>
+    <button class="sec" onclick="testZone()">Show (15 s)</button>
+    <button class="sec" onclick="testPlug(1)">On/off lights: on</button>
+    <button class="sec" onclick="testPlug(0)">On/off lights: off</button>
+  </div>
+  <div class="row">
+    <div><label><input type="checkbox" id="simOn" onchange="sim()"> Simulate heart rate</label>
+      <input type="range" id="simBpm" min="40" max="200" value="120" oninput="sim()"> <span id="simVal">120</span> bpm</div>
+  </div>
+</section>
+
+<section>
+  <h2>Wi-Fi &amp; access</h2>
+  <div class="row">
+    <div><label>Wi-Fi network</label><input type="text" id="ssid"></div>
+    <div><label>Wi-Fi password</label><input type="password" id="wpass" placeholder="blank = keep"></div>
+  </div>
+  <div class="row">
+    <div><label>UI password (user: admin)</label><input type="password" id="upass" placeholder="blank = keep / none"></div>
+    <button class="sec" onclick="reboot()">Reboot</button>
+  </div>
+</section>
+
+<button onclick="save()" style="width:100%;padding:12px">Save settings</button>
+<div id="msg"></div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const ZN=['Rest (below zone 1)','Zone 1','Zone 2','Zone 3','Zone 4','Zone 5','No signal'];
+let cfg=null, lights=[];
+const PATS=[['gradient','Gradient'],['solid','Solid (first colour)'],['bands','Bands'],['mirror','Mirror (symmetric)'],['reverse','Reverse'],['level','Level bar (fills with HR)']];
+const MODES=[['gradient','Gradient strip'],['colour','Single colour'],['brightness','Brightness only'],['onoff','On / off']];
+function msg(t){const m=$('msg');m.textContent=t;m.style.display='block';clearTimeout(msg.t);msg.t=setTimeout(()=>m.style.display='none',4000)}
+async function api(p,body){const o=body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)};
+  const r=await fetch(p,o);return r.json()}
+
+// --- pattern preview (mirrors patterns.cpp)
+const h2r=h=>{const v=parseInt(h.slice(1),16);return[v>>16&255,v>>8&255,v&255]};
+const mix=(a,b,t)=>a.map((x,i)=>x+(b[i]-x)*t);
+function samp(p,t){const n=p.length;if(n==1)return p[0];t=Math.max(0,Math.min(1,t));const f=t*(n-1);const i=Math.min(n-2,Math.floor(f));return mix(p[i],p[i+1],f-i)}
+function build(pat,cols,N,level){
+  const p=cols.map(h2r),out=[],cnt=Math.max(1,Math.round(level*N));
+  for(let i=0;i<N;i++){const t=N>1?i/(N-1):0;let c;
+    if(pat=='solid')c=p[0];
+    else if(pat=='bands')c=p[Math.min(p.length-1,Math.floor((i+.5)/N*p.length))];
+    else if(pat=='mirror')c=samp(p,t<.5?t*2:(1-t)*2);
+    else if(pat=='reverse')c=samp(p,1-t);
+    else if(pat=='level'){c=samp(p,t);if(i>=cnt)c=c.map(x=>x*.08)}
+    else c=samp(p,t);
+    out.push(c)}
+  return out}
+function css(pts){const N=pts.length;if(N==1)return `rgb(${pts[0].map(Math.round)})`;
+  return `linear-gradient(90deg,${pts.map((c,i)=>`rgb(${c.map(Math.round)}) ${(i/(N-1)*100).toFixed(0)}%`).join(',')})`}
+const prev=p=>css(build(p.pattern||'gradient',p.colors,5,.6));
+
+// --- zones
+function renderZones(){
+  const z=$('zones');z.innerHTML='';
+  [...cfg.zones,cfg.noSignal].forEach((p,i)=>{
+    const d=document.createElement('div');d.className='zone';
+    d.innerHTML=`<b>${ZN[i]}</b><span class="cols" id="cols${i}"></span>
+      <button class="sec" onclick="addCol(${i},1)">+</button><button class="sec" onclick="addCol(${i},-1)">−</button>
+      <label style="display:inline;margin-left:10px">Brightness</label>
+      <input type="number" min="0" max="100" style="width:70px" onchange="zp(${i}).bri=+this.value">
+      <select style="width:auto;margin-left:6px" onchange="zp(${i}).pattern=this.value;drawCols(${i})">${PATS.map(([v,n])=>`<option value="${v}" ${v==(p.pattern||'gradient')?'selected':''}>${n}</option>`).join('')}</select>
+      <div class="grad" id="g${i}"></div>`;
+    d.querySelector('input[type=number]').value=p.bri;
+    z.appendChild(d);drawCols(i);
+  });
+}
+function zp(i){return i<6?cfg.zones[i]:cfg.noSignal}
+function drawCols(i){
+  const p=zp(i),c=$('cols'+i);c.innerHTML='';
+  p.colors.forEach((col,k)=>{const x=document.createElement('input');x.type='color';x.value=col;
+    x.oninput=()=>{p.colors[k]=x.value;$('g'+i).style.background=prev(p)};c.appendChild(x)});
+  $('g'+i).style.background=prev(p);
+}
+function addCol(i,d){const p=zp(i);
+  if(d>0&&p.colors.length<5)p.colors.push(p.colors[p.colors.length-1]);
+  if(d<0&&p.colors.length>1)p.colors.pop();drawCols(i)}
+
+// --- lights / outputs
+const lightOf=id=>lights.find(l=>l.id==id);
+function modesFor(id){const l=lightOf(id);if(!l)return MODES;
+  return MODES.filter(([m])=>m=='onoff'||(m=='gradient'&&l.gradient)||(m=='colour'&&l.color)||(m=='brightness'&&l.dimming))}
+function defMode(l){return l.gradient?'gradient':l.color?'colour':l.dimming?'brightness':'onoff'}
+const opts=(arr,cur)=>arr.map(([v,n])=>`<option value="${v}" ${v==cur?'selected':''}>${n}</option>`).join('');
+const num=(i,k,lab,min,max,w)=>`<div><label>${lab}</label><input type="number" min="${min}" max="${max}" value="${cfg.outputs[i][k]}" onchange="cfg.outputs[${i}].${k}=+this.value" ${w?`style="width:${w}"`:''}></div>`;
+function renderOuts(){
+  const el=$('outs');el.innerHTML='';
+  cfg.outputs.forEach((o,i)=>{
+    let f='';
+    if(o.mode=='gradient')f=num(i,'points','Gradient points (2–5)',2,5)+`<div><small>Colours and pattern come from each zone below.</small></div>`;
+    if(o.mode=='colour')f=`<div><label>Colour taken from zone palette</label><select onchange="cfg.outputs[${i}].pick=+this.value">${opts([[0,'First colour'],[1,'Middle colour'],[2,'Last colour']],o.pick)}</select></div>`;
+    if(o.mode=='brightness')f=`<div><label>Brightness</label><select onchange="cfg.outputs[${i}].briFollow=+this.value;renderOuts()">${opts([[0,'Set by zone'],[1,'Follow heart rate']],o.briFollow)}</select></div>`+
+      (o.briFollow?num(i,'minBpm','At bpm',30,230)+num(i,'minBri','brightness %',0,100)+num(i,'maxBpm','to bpm',30,230)+num(i,'maxBri','brightness %',0,100):'');
+    if(o.mode=='onoff')f=num(i,'onBpm','On at ≥ bpm',30,230)+num(i,'offBpm','Off at ≤ bpm',30,230)+num(i,'dwellSec','Hold (s)',0,120)+
+      `<div><label>When signal lost</label><select onchange="cfg.outputs[${i}].noSignal=+this.value">${opts([[0,'Leave as is'],[1,'Turn on'],[2,'Turn off']],o.noSignal)}</select></div>`;
+    const d=document.createElement('div');d.className='zone';
+    d.innerHTML=`<div class="row"><div style="flex:2"><label>Light</label><b style="min-width:0">${o.name||o.id}</b></div>
+      <div><label>Behaviour</label><select onchange="cfg.outputs[${i}].mode=this.value;renderOuts()">${opts(modesFor(o.id),o.mode)}</select></div>
+      <button class="sec" onclick="cfg.outputs.splice(${i},1);renderOuts();fillAdd()">Remove</button></div>
+      <div class="row">${f}</div>`;
+    el.appendChild(d);
+  });
+  if(!cfg.outputs.length)el.innerHTML='<div style="margin-top:8px"><small>No lights yet. Pair with the bridge, load lights, then add one below.</small></div>';
+}
+function fillAdd(){
+  const used=new Set(cfg.outputs.map(o=>o.id));
+  $('addSel').innerHTML=lights.filter(l=>!used.has(l.id)).map(l=>`<option value="${l.id}">${l.name}${l.gradient?' (gradient)':l.color?' (colour)':l.dimming?' (dimmable)':' (on/off)'}</option>`).join('')||'<option value="">— load lights first —</option>';
+}
+function addOut(){
+  if(cfg.outputs.length>=6)return msg('Maximum 6 lights');
+  const id=$('addSel').value;if(!id)return msg('Load lights from the bridge first');
+  const l=lightOf(id);
+  cfg.outputs.push({id,name:l.name,mode:defMode(l),points:Math.min(5,Math.max(2,l.points||5)),pick:0,briFollow:0,minBri:10,maxBri:100,minBpm:90,maxBpm:170,onBpm:150,offBpm:140,dwellSec:5,noSignal:2});
+  renderOuts();fillAdd()}
+async function loadLights(){
+  const r=await api('/api/hue/lights');
+  if(r.ok===false){msg(r.message);return}
+  lights=r;fillAdd();renderOuts();msg('Loaded '+lights.length+' lights')}
+async function discover(){const r=await api('/api/hue/discover');if(r.ok){$('hueIp').value=r.ip;msg('Found '+r.ip)}else msg(r.message)}
+async function pair(){const r=await api('/api/hue/pair',{ip:$('hueIp').value.trim()});msg(r.message);
+  if(r.ok){const k=cfg.outputs;cfg=await api('/api/config');cfg.outputs=cfg.outputs.length?cfg.outputs:k;fill();loadLights()}}
+async function rescan(){await api('/api/rescan',{});msg('Rescanning…')}
+function pickDev(a){$('watchAddr').value=a;$('watchName').value=''}
+
+function fill(){
+  $('watchAddr').value=cfg.watch.addr;$('watchName').value=cfg.watch.name;
+  $('hueIp').value=cfg.hue.ip;$('transitionMs').value=cfg.hue.transitionMs;
+  $('keystate').textContent=cfg.hue.keySet?'✓ Paired.':'Not paired yet.';
+  $('maxHr').value=cfg.hr.max;$('hyst').value=cfg.hr.hyst;$('dwellSec').value=cfg.hr.dwellSec;$('timeoutSec').value=cfg.hr.timeoutSec;
+  $('pcts').innerHTML='';
+  cfg.hr.pct.forEach((v,i)=>{const d=document.createElement('div');
+    d.innerHTML=`<label>Zone ${i+1}</label><input type="number" id="pct${i}" value="${v}">`;$('pcts').appendChild(d)});
+  $('ssid').value=cfg.wifi.ssid;
+  $('testZone').innerHTML=ZN.map((n,i)=>`<option value="${i==6?-1:i}">${n}</option>`).join('');
+  renderOuts();fillAdd();renderZones();
+}
+function collect(){
+  const n=id=>+$(id).value;
+  cfg.watch.addr=$('watchAddr').value.trim();cfg.watch.name=$('watchName').value.trim();
+  cfg.hue.ip=$('hueIp').value.trim();cfg.hue.transitionMs=n('transitionMs');
+  cfg.hr.max=n('maxHr');cfg.hr.hyst=n('hyst');cfg.hr.dwellSec=n('dwellSec');cfg.hr.timeoutSec=n('timeoutSec');
+  cfg.hr.pct=[0,1,2,3,4].map(i=>+$('pct'+i).value);
+  cfg.wifi.ssid=$('ssid').value.trim();if($('wpass').value)cfg.wifi.pass=$('wpass').value;
+  if($('upass').value)cfg.ui={password:$('upass').value};
+  return cfg}
+async function save(){const r=await api('/api/config',collect());msg(r.message);
+  if(r.ok){$('wpass').value='';$('upass').value=''}}
+async function testZone(){await save();await api('/api/test',{zone:+$('testZone').value,seconds:15});msg('Showing on the lights for 15 s')}
+async function testPlug(v){await api('/api/test',{plug:v,seconds:15});msg('On/off lights '+(v?'on':'off'))}
+async function sim(){$('simVal').textContent=$('simBpm').value;
+  await api('/api/sim',{enabled:$('simOn').checked,bpm:+$('simBpm').value})}
+async function reboot(){await api('/api/reboot',{});msg('Rebooting… reload in ~15 s')}
+
+function pill(t,ok){return `<span class="pill ${ok===true?'ok':ok===false?'bad':''}">${t}</span>`}
+async function poll(){
+  try{
+    const s=await api('/api/status');
+    $('bpm').textContent=s.signal?s.bpm:'--';
+    const sw=(s.outOn||[]).map((v,i)=>v<0?'':pill((cfg.outputs[i]?cfg.outputs[i].name:'Light')+': '+(v?'ON':'off'),null)).join('');
+    $('pills').innerHTML=pill(s.sim?'Simulated':s.bleConnected?'Watch: '+(s.watch||'connected'):'Watch: searching…',s.sim||s.bleConnected)+
+      pill(s.signal?(s.zone==0?'Rest':'Zone '+s.zone):'No signal',s.signal)+
+      pill(!s.hueConfigured?'Hue: not paired':s.hueOk?'Hue OK':'Hue: '+(s.hueError||'waiting'),s.hueConfigured?s.hueOk:false)+
+      sw+pill(s.ap?'Setup AP '+s.ip:s.ip,null);
+    if(cfg)$('zonebar').style.background=prev(s.signal?cfg.zones[s.zone]:cfg.noSignal);
+    const d=await api('/api/devices');
+    $('devs').innerHTML=d.length?d.map(x=>`<div><button class="sec" onclick="pickDev('${x.addr}')">Use</button> ${x.name||'(unnamed)'} <small>${x.addr} · ${x.rssi} dBm</small></div>`).join(''):'<small>No heart-rate devices seen yet.</small>';
+  }catch(e){}
+  setTimeout(poll,1500);
+}
+(async()=>{cfg=await api('/api/config');fill();
+  if(cfg.hue.keySet&&cfg.hue.ip){const r=await api('/api/hue/lights');if(Array.isArray(r)){lights=r;fillAdd();renderOuts()}}
+  poll()})();
+</script></body></html>
+)HTML";

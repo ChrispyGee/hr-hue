@@ -1,0 +1,166 @@
+#include <Arduino.h>
+#include <ESPmDNS.h>
+#include <LittleFS.h>
+#include <WiFi.h>
+#include "app.h"
+#include "config.h"
+#include "hr_ble.h"
+#include "hue.h"
+#include "patterns.h"
+#include "web.h"
+#include "zones.h"
+
+Live g_live;
+static ZoneTracker zoneTracker;
+static PlugTracker onoff[kMaxOutputs];
+
+void applyConfig() {
+  ZoneParams p;
+  p.maxHr = g_cfg.maxHr;
+  for (int i = 0; i < 5; i++) p.pct[i] = g_cfg.pct[i];
+  p.hystBpm = g_cfg.hyst;
+  p.dwellMs = g_cfg.dwellSec * 1000UL;
+  zoneTracker.configure(p);
+  for (int i = 0; i < g_cfg.nOutputs; i++) {
+    const Output& o = g_cfg.outputs[i];
+    onoff[i].configure(o.onBpm, o.offBpm, o.dwellSec * 1000UL);
+  }
+  hrBleSetFilter(g_cfg.watchAddr, g_cfg.watchName);
+  hueConfigure(g_cfg.hueIp, g_cfg.hueKey, g_cfg.transitionMs);
+}
+
+static void startWifi() {
+  WiFi.setHostname("hr-hue");
+  if (g_cfg.wifiSsid.length()) {
+    WiFi.mode(WIFI_STA);
+    WiFi.begin(g_cfg.wifiSsid.c_str(), g_cfg.wifiPass.c_str());
+    uint32_t t0 = millis();
+    while (WiFi.status() != WL_CONNECTED && millis() - t0 < 15000) delay(250);
+  }
+  if (WiFi.status() == WL_CONNECTED) {
+    Serial.printf("wifi: connected, http://%s/\n", WiFi.localIP().toString().c_str());
+    MDNS.begin("hr-hue");
+    MDNS.addService("http", "tcp", 80);
+  } else {
+    // Setup mode: open AP so the UI can be reached to enter Wi-Fi details.
+    WiFi.mode(WIFI_AP_STA);
+    WiFi.softAP("HR-Hue-Setup");
+    Serial.printf("wifi: setup AP 'HR-Hue-Setup', http://%s/\n", WiFi.softAPIP().toString().c_str());
+    if (g_cfg.wifiSsid.length()) WiFi.begin(g_cfg.wifiSsid.c_str(), g_cfg.wifiPass.c_str());
+  }
+}
+
+// Work out what one light should do for the given palette.
+static void paletteCmd(const Output& o, const Palette& p, int bpm, bool follow, HueCmd& c) {
+  c.bri = p.bri;
+  switch (o.mode) {
+    case OUT_GRADIENT:
+      c.kind = HK_GRADIENT;
+      c.n = o.points;
+      buildPattern(p.pattern, p.rgb, p.n, o.points, 0.0f, c.rgb);  // level patterns are rebuilt by the caller
+      break;
+    case OUT_COLOUR: {
+      c.kind = HK_COLOUR;
+      c.n = 1;
+      int idx = o.pick == 0 ? 0 : o.pick == 1 ? p.n / 2 : p.n - 1;
+      c.rgb[0] = p.rgb[idx];
+      break;
+    }
+    case OUT_BRIGHTNESS:
+      c.kind = HK_BRIGHTNESS;
+      if (follow && o.briFollow) {
+        float f = constrain((float)(bpm - o.minBpm) / (o.maxBpm - o.minBpm), 0.0f, 1.0f);
+        c.bri = (uint8_t)(o.minBri + f * (o.maxBri - o.minBri) + 0.5f);
+      }
+      break;
+    default: break;
+  }
+}
+
+void setup() {
+  Serial.begin(115200);
+  delay(300);
+  if (!LittleFS.begin(true)) Serial.println("LittleFS mount failed");
+  configLoad(g_cfg);
+  applyConfig();
+  startWifi();
+  webBegin();
+  hrBleBegin();
+  hueBegin();
+  applyConfig();  // re-push now that the BLE/Hue tasks exist
+}
+
+void loop() {
+  webLoop();
+
+  static uint32_t lastTick = 0;
+  uint32_t now = millis();
+  if (now - lastTick < 200) { delay(5); return; }
+  lastTick = now;
+
+  int bpm;
+  bool signal;
+  if (g_live.simEnabled) {
+    bpm = g_live.simBpm;
+    signal = true;
+  } else {
+    bpm = hrBleBpm();
+    signal = hrBleConnected() && (uint32_t)(now - hrBleLastMs()) < g_cfg.timeoutSec * 1000UL && bpm > 0;
+  }
+  g_live.bpm = signal ? bpm : 0;
+  g_live.signal = signal;
+
+  static bool wasSignal = false;
+  bool testing = g_live.testUntil && (int32_t)(now - g_live.testUntil) < 0;
+  if (!testing) g_live.testUntil = 0;
+
+  // Pick the palette and zone progress driving the colour-based outputs.
+  const Palette* pal;
+  float level = 1.0f;
+  bool follow = false;  // brightness outputs may follow BPM
+  if (testing) {
+    int z = g_live.testZone;
+    pal = (z >= 0 && z < kZoneCount) ? &g_cfg.zones[z] : &g_cfg.noSignal;
+    level = 0.7f;
+  } else if (signal) {
+    if (!wasSignal) { zoneTracker.reset(); for (auto& t : onoff) t.reset(false); }
+    int z = zoneTracker.update(bpm, now);
+    g_live.zone = z;
+    pal = &g_cfg.zones[z];
+    level = zoneTracker.level(z, bpm);
+    follow = true;
+  } else {
+    zoneTracker.reset();
+    for (auto& t : onoff) t.reset(false);
+    g_live.zone = 0;
+    pal = &g_cfg.noSignal;
+  }
+  wasSignal = signal && !testing;
+
+  HueTarget target;
+  for (int i = 0; i < g_cfg.nOutputs; i++) {
+    const Output& o = g_cfg.outputs[i];
+    HueCmd& c = target.cmd[target.count++];
+    strlcpy(c.id, o.id.c_str(), sizeof c.id);
+    g_live.outOn[i] = -1;
+    if (o.mode == OUT_ONOFF) {
+      if (testing && g_live.testPlug >= 0) {
+        c.kind = HK_ONOFF; c.on = g_live.testPlug == 1;
+      } else if (testing) {
+        c.kind = HK_NONE;
+      } else if (signal) {
+        c.kind = HK_ONOFF; c.on = onoff[i].update(bpm, now);
+      } else if (o.noSignal != 0) {
+        c.kind = HK_ONOFF; c.on = o.noSignal == 1;
+      } else {
+        c.kind = HK_NONE;  // leave as is
+      }
+      if (c.kind == HK_ONOFF) g_live.outOn[i] = c.on ? 1 : 0;
+      continue;
+    }
+    paletteCmd(o, *pal, bpm, follow, c);
+    if (o.mode == OUT_GRADIENT && pal->pattern == PAT_LEVEL)
+      buildPattern(pal->pattern, pal->rgb, pal->n, o.points, level, c.rgb);
+  }
+  hueSetTarget(target);
+}

@@ -1,0 +1,182 @@
+#include "web.h"
+#include <ArduinoJson.h>
+#include <WebServer.h>
+#include <WiFi.h>
+#include "app.h"
+#include "config.h"
+#include "hr_ble.h"
+#include "hue.h"
+#include "index_html.h"
+
+static WebServer server(80);
+
+static bool auth() {
+  if (g_cfg.uiPass.length() == 0) return true;
+  if (server.authenticate("admin", g_cfg.uiPass.c_str())) return true;
+  server.requestAuthentication();
+  return false;
+}
+
+static void sendJson(JsonDocument& d, int code = 200) {
+  String s;
+  serializeJson(d, s);
+  server.send(code, "application/json", s);
+}
+
+static void sendMsg(bool ok, const String& msg, int code = 200) {
+  JsonDocument d;
+  d["ok"] = ok;
+  d["message"] = msg;
+  sendJson(d, code);
+}
+
+static bool body(JsonDocument& d) {
+  return !deserializeJson(d, server.arg("plain"));
+}
+
+static void handleStatus() {
+  if (!auth()) return;
+  JsonDocument d;
+  d["bpm"] = g_live.bpm;
+  d["signal"] = g_live.signal;
+  d["zone"] = g_live.zone;
+  JsonArray oo = d["outOn"].to<JsonArray>();
+  for (int i = 0; i < g_cfg.nOutputs; i++) oo.add(g_live.outOn[i]);
+  d["sim"] = g_live.simEnabled;
+  d["bleConnected"] = hrBleConnected();
+  d["watch"] = hrBleDeviceName();
+  d["wifi"] = WiFi.status() == WL_CONNECTED;
+  d["ip"] = WiFi.status() == WL_CONNECTED ? WiFi.localIP().toString() : WiFi.softAPIP().toString();
+  d["ap"] = WiFi.status() != WL_CONNECTED;
+  HueStatus h = hueStatus();
+  d["hueConfigured"] = h.configured;
+  d["hueOk"] = h.ok;
+  d["hueError"] = h.lastError;
+  JsonArray th = d["thresholds"].to<JsonArray>();
+  for (int i = 0; i < 5; i++) th.add((int)(g_cfg.pct[i] * g_cfg.maxHr / 100.0f + 0.5f));
+  sendJson(d);
+}
+
+static void handleGetConfig() {
+  if (!auth()) return;
+  JsonDocument d;
+  configToJson(g_cfg, d, true);
+  sendJson(d);
+}
+
+static void handlePostConfig() {
+  if (!auth()) return;
+  JsonDocument d;
+  if (!body(d)) return sendMsg(false, "Invalid JSON", 400);
+  bool wifiChanged = d["wifi"]["ssid"].is<const char*>() &&
+                     (d["wifi"]["ssid"].as<String>() != g_cfg.wifiSsid ||
+                      d["wifi"]["pass"].as<String>().length() > 0);
+  configFromJson(g_cfg, d.as<JsonVariantConst>());
+  if (!configSave(g_cfg)) return sendMsg(false, "Could not save config", 500);
+  applyConfig();
+  sendMsg(true, wifiChanged ? "Saved. Wi-Fi changed: reboot to apply." : "Saved.");
+}
+
+static void handleDevices() {
+  if (!auth()) return;
+  JsonDocument d;
+  JsonArray a = d.to<JsonArray>();
+  for (auto& s : hrBleSeen()) {
+    JsonObject o = a.add<JsonObject>();
+    o["name"] = s.name;
+    o["addr"] = s.addr;
+    o["rssi"] = s.rssi;
+  }
+  sendJson(d);
+}
+
+static void handleRescan() {
+  if (!auth()) return;
+  hrBleRescan();
+  sendMsg(true, "Rescanning");
+}
+
+static void handleHueDiscover() {
+  if (!auth()) return;
+  String ip;
+  if (hueDiscover(ip)) {
+    JsonDocument d;
+    d["ok"] = true;
+    d["ip"] = ip;
+    sendJson(d);
+  } else {
+    sendMsg(false, "No bridge found via mDNS. Enter its IP manually (see the Hue app or your router).");
+  }
+}
+
+static void handleHuePair() {
+  if (!auth()) return;
+  JsonDocument d;
+  if (!body(d)) return sendMsg(false, "Invalid JSON", 400);
+  String ip = d["ip"] | "";
+  if (!ip.length()) return sendMsg(false, "Enter the bridge IP first");
+  String key, err;
+  if (!huePair(ip, key, err)) return sendMsg(false, err);
+  g_cfg.hueIp = ip;
+  g_cfg.hueKey = key;
+  configSave(g_cfg);
+  applyConfig();
+  sendMsg(true, "Paired and saved.");
+}
+
+static void handleHueLights() {
+  if (!auth()) return;
+  String out, err;
+  if (!g_cfg.hueIp.length() || !g_cfg.hueKey.length()) return sendMsg(false, "Pair with the bridge first");
+  if (!hueListLights(g_cfg.hueIp, g_cfg.hueKey, out, err)) return sendMsg(false, err);
+  server.send(200, "application/json", out);
+}
+
+static void handleTest() {
+  if (!auth()) return;
+  JsonDocument d;
+  if (!body(d)) return sendMsg(false, "Invalid JSON", 400);
+  g_live.testZone = d["zone"] | -2;
+  g_live.testPlug = d["plug"] | -1;
+  int sec = d["seconds"] | 15;
+  g_live.testUntil = (g_live.testZone == -2 && g_live.testPlug == -1) ? 0 : millis() + sec * 1000UL;
+  sendMsg(true, "Test active");
+}
+
+static void handleSim() {
+  if (!auth()) return;
+  JsonDocument d;
+  if (!body(d)) return sendMsg(false, "Invalid JSON", 400);
+  g_live.simEnabled = d["enabled"] | false;
+  g_live.simBpm = constrain((int)(d["bpm"] | 120), 30, 230);
+  sendMsg(true, "OK");
+}
+
+static void handleReboot() {
+  if (!auth()) return;
+  sendMsg(true, "Rebooting");
+  delay(300);
+  ESP.restart();
+}
+
+void webBegin() {
+  server.on("/", HTTP_GET, [] {
+    if (!auth()) return;
+    server.send_P(200, "text/html", INDEX_HTML);
+  });
+  server.on("/api/status", HTTP_GET, handleStatus);
+  server.on("/api/config", HTTP_GET, handleGetConfig);
+  server.on("/api/config", HTTP_POST, handlePostConfig);
+  server.on("/api/devices", HTTP_GET, handleDevices);
+  server.on("/api/rescan", HTTP_POST, handleRescan);
+  server.on("/api/hue/discover", HTTP_GET, handleHueDiscover);
+  server.on("/api/hue/pair", HTTP_POST, handleHuePair);
+  server.on("/api/hue/lights", HTTP_GET, handleHueLights);
+  server.on("/api/test", HTTP_POST, handleTest);
+  server.on("/api/sim", HTTP_POST, handleSim);
+  server.on("/api/reboot", HTTP_POST, handleReboot);
+  server.onNotFound([] { server.send(404, "text/plain", "Not found"); });
+  server.begin();
+}
+
+void webLoop() { server.handleClient(); }

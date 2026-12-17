@@ -1,0 +1,74 @@
+# Configuration
+
+Everything is set in the web UI and stored as JSON in `/config.json` on the board
+(LittleFS). The same structure is used by the HTTP API ([api.md](api.md)).
+
+## Heart-rate zones
+
+| Setting | Meaning |
+|---|---|
+| Max HR | Your maximum heart rate in bpm. |
+| Zone lower bounds | Percent of max HR where zones 1-5 begin (default 50, 60, 70, 80, 90). Below zone 1 is *rest*. |
+| Step-down margin | Heart rate must fall this many bpm below a boundary before dropping a zone. |
+| Hold before change | A new zone must persist this long before lights change. `0` = immediate. |
+| Signal timeout | No reading for this long counts as "no signal". |
+
+## Zone colours and patterns
+
+Each zone (rest, 1-5) and the *No signal* state has a brightness (0-100, 0 = off), 1-5 colours, and a pattern.
+Patterns apply to gradient strips only:
+
+| Pattern | Result |
+|---|---|
+| Gradient | Colours blended smoothly along the strip. |
+| Solid | The first colour everywhere. |
+| Bands | Colours as equal blocks (edges blend over one segment). |
+| Mirror | Gradient symmetric about the centre. |
+| Reverse | Gradient running the other way. |
+| Level bar | Lit up to your progress through the zone, the rest dimmed. Fills as heart rate rises. |
+
+## Lights
+
+Up to six lights. Each has one behaviour:
+
+| Behaviour | For | Options |
+|---|---|---|
+| Gradient strip | Gradient lightstrips | Points sent (2-5). Colours and pattern come from the zone. |
+| Single colour | Any colour bulb | Which palette colour to use: first, middle or last. Brightness comes from the zone. |
+| Brightness only | Dimmable bulbs | Brightness set by the zone, or following heart rate between min/max bpm and min/max brightness. |
+| On / off | Plugs or any light | On at >= bpm, off at <= bpm (a gap prevents flapping), hold time, and what to do on signal loss (leave, on, off). |
+
+*No signal* uses the No-signal palette for colour modes; on/off lights follow their own setting.
+
+## Hue transition
+
+Colour transition time in milliseconds sent with each command (0-10000). Default 1000.
+
+## Watch selection
+
+Pick the watch from the scan list, or enter a name fragment (for example `fenix`). With neither set the
+first heart-rate device seen is used, which may be a neighbour's strap.
+
+## Config file reference
+
+```json
+{
+  "wifi": {"ssid": "", "pass": ""},
+  "ui": {"password": ""},
+  "hue": {"ip": "192.168.1.50", "key": "<app key>", "transitionMs": 1000},
+  "watch": {"addr": "", "name": "fenix"},
+  "hr": {"max": 190, "pct": [50, 60, 70, 80, 90], "hyst": 3, "dwellSec": 4, "timeoutSec": 10},
+  "zones": [{"bri": 30, "pattern": "gradient", "colors": ["#2030ff"]}],
+  "noSignal": {"bri": 15, "pattern": "solid", "colors": ["#9020ff"]},
+  "outputs": [
+    {"id": "<light id>", "name": "Strip", "mode": "gradient", "points": 5},
+    {"id": "<light id>", "name": "Lamp", "mode": "brightness", "briFollow": 1,
+     "minBpm": 90, "maxBpm": 170, "minBri": 10, "maxBri": 100},
+    {"id": "<light id>", "name": "Plug", "mode": "onoff",
+     "onBpm": 150, "offBpm": 140, "dwellSec": 5, "noSignal": 2}
+  ]
+}
+```
+
+`zones` has six entries (rest, then zones 1-5). `mode` is `gradient`, `colour`, `brightness` or `onoff`.
+`noSignal` on an on/off light: 0 leave as is, 1 on, 2 off.
