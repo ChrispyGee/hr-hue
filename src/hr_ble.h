@@ -10,6 +10,7 @@ struct SeenDevice {
 
 void hrBleBegin();
 void hrBleSetFilter(const String& addr, const String& name);
+void hrBleSetEnabled(bool on);  // false: disconnect and stop scanning
 void hrBleRescan();  // drop the current connection and scan again
 bool hrBleConnected();
 int hrBleBpm();

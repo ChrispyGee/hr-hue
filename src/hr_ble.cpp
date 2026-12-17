@@ -13,6 +13,7 @@ static String g_devName;
 static std::vector<SeenDevice> g_seen;
 static NimBLEClient* g_client = nullptr;
 static volatile bool g_rescan = false;
+static volatile bool g_enabled = true;
 
 class ClientCb : public NimBLEClientCallbacks {
   void onConnect(NimBLEClient*) override {}
@@ -71,6 +72,12 @@ static void bleTask(void*) {
       if (g_client && g_client->isConnected()) g_client->disconnect();
       g_connected = false;
     }
+    if (!g_enabled) {
+      if (g_client && g_client->isConnected()) g_client->disconnect();
+      g_connected = false;
+      vTaskDelay(pdMS_TO_TICKS(1000));
+      continue;
+    }
     if (g_connected) { vTaskDelay(pdMS_TO_TICKS(500)); continue; }
 
     NimBLEScanResults res = scan->getResults(6000, false);  // blocks for 6 s (v2 API: ms)
@@ -113,6 +120,7 @@ void hrBleSetFilter(const String& addr, const String& name) {
 }
 
 void hrBleRescan() { g_rescan = true; }
+void hrBleSetEnabled(bool on) { g_enabled = on; }
 bool hrBleConnected() { return g_connected; }
 int hrBleBpm() { return g_bpm; }
 uint32_t hrBleLastMs() { return g_lastMs; }

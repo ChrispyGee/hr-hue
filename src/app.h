@@ -7,6 +7,9 @@ struct Live {
   volatile bool signal = false;
   volatile int zone = 0;
   volatile int outOn[6] = {-1, -1, -1, -1, -1, -1};  // on/off outputs: 1 on, 0 off, -1 n/a
+  volatile int netBpm = 0;            // last reading pushed by the ANT+ bridge
+  volatile uint32_t netMs = 0;        // millis() of that reading, 0 = never
+  volatile uint8_t source = 0;        // HrSourceId currently driving the lights
   volatile bool simEnabled = false;
   volatile int simBpm = 120;
   volatile int testZone = -2;     // -2 none, -1 no-signal palette, 0..5 zone

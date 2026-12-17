@@ -12,7 +12,7 @@ cfg = {
  "wifi": {"ssid": "HomeWiFi", "passSet": True}, "ui": {"passSet": False},
  "hue": {"ip": "192.168.1.50", "keySet": True, "transitionMs": 1000},
  "watch": {"addr": "", "name": "fenix"},
- "hr": {"max": 190, "pct": [50, 60, 70, 80, 90], "hyst": 3, "dwellSec": 4, "timeoutSec": 10},
+ "hr": {"source": "auto", "max": 190, "pct": [50, 60, 70, 80, 90], "hyst": 3, "dwellSec": 4, "timeoutSec": 10},
  "zones": [pal(30, "#2030ff"), pal(50, "#0040ff", "#00c0ff"), pal(60, "#00c0ff", "#00ff60"),
            pal(70, "#00ff40", "#ffff00"), pal(80, "#ffc000", "#ff6000"), pal(100, "#ff6000", "#ff0000", pat="mirror")],
  "noSignal": pal(15, "#9020ff"),
@@ -23,6 +23,7 @@ cfg = {
  ],
 }
 sim = {"enabled": False, "bpm": 120}
+net = {"bpm": 0, "t": 0.0}  # last reading pushed to /api/hr
 lights = [{"id": "s1", "name": "Gradient lightstrip", "archetype": "hue_lightstrip", "gradient": True, "color": True, "dimming": True, "points": 5},
           {"id": "p1", "name": "Smart plug", "archetype": "plug", "gradient": False, "color": False, "dimming": False, "points": 0},
           {"id": "l1", "name": "Desk lamp", "archetype": "table_shade", "gradient": False, "color": False, "dimming": True, "points": 0},
@@ -44,9 +45,10 @@ class H(BaseHTTPRequestHandler):
         p = self.path
         if p == "/": self.send(HTML, "text/html")
         elif p == "/api/status":
-            bpm = sim["bpm"] if sim["enabled"] else int(128 + 25 * __import__("math").sin(time.time() / 6) + random.randint(-2, 2))
+            fresh = time.time() - net["t"] < 5
+            bpm = sim["bpm"] if sim["enabled"] else net["bpm"] if fresh else int(128 + 25 * __import__("math").sin(time.time() / 6) + random.randint(-2, 2))
             self.send({"bpm": bpm, "signal": True, "zone": zone(bpm), "outOn": [-1, -1, int(bpm >= 150)], "sim": sim["enabled"],
-                       "bleConnected": True, "watch": "fenix 8 Pro", "wifi": True, "ip": "192.168.1.77", "ap": False,
+                       "bleConnected": not fresh, "source": "network" if fresh else "ble", "watch": "fenix 8 Pro", "wifi": True, "ip": "192.168.1.77", "ap": False,
                        "hueConfigured": True, "hueOk": True, "hueError": ""})
         elif p == "/api/config": self.send(cfg)
         elif p == "/api/devices": self.send([{"name": "fenix 8 Pro", "addr": "c4:11:22:33:44:55", "rssi": -52},
@@ -57,6 +59,10 @@ class H(BaseHTTPRequestHandler):
     def do_POST(self):
         b = self.body()
         if self.path == "/api/sim": sim.update(enabled=b.get("enabled", False), bpm=b.get("bpm", 120)); self.send({"ok": True, "message": "OK"})
+        elif self.path == "/api/hr":
+            bpm = b.get("bpm", 0)
+            if not 30 <= bpm <= 250: return self.send({"ok": False, "message": "bpm out of range (30-250)"}, code=400)
+            net.update(bpm=bpm, t=time.time()); self.send({"ok": True, "message": "OK"})
         elif self.path == "/api/config": cfg.update({k: v for k, v in b.items() if k in cfg}); self.send({"ok": True, "message": "Saved."})
         else: self.send({"ok": True, "message": "Mock: " + self.path})
 

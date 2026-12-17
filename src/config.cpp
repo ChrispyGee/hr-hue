@@ -56,6 +56,7 @@ static void palFromJson(Palette& p, JsonVariantConst v) {
   }
 }
 
+static const char* kSourceNames[] = {"auto", "ble", "network"};
 static const char* kModeNames[] = {"gradient", "colour", "brightness", "onoff"};
 
 void configToJson(const Config& c, JsonDocument& d, bool forUi) {
@@ -84,6 +85,7 @@ void configToJson(const Config& c, JsonDocument& d, bool forUi) {
   hr["hyst"] = c.hyst;
   hr["dwellSec"] = c.dwellSec;
   hr["timeoutSec"] = c.timeoutSec;
+  hr["source"] = kSourceNames[c.hrSource];
   JsonArray z = d["zones"].to<JsonArray>();
   for (int i = 0; i < 6; i++) palToJson(c.zones[i], z.add<JsonObject>());
   palToJson(c.noSignal, d["noSignal"].to<JsonObject>());
@@ -134,6 +136,10 @@ void configFromJson(Config& c, JsonVariantConst d) {
   if (!hr["hyst"].isNull()) c.hyst = constrain((int)hr["hyst"], 0, 20);
   if (!hr["dwellSec"].isNull()) c.dwellSec = constrain((int)hr["dwellSec"], 0, 60);
   if (!hr["timeoutSec"].isNull()) c.timeoutSec = constrain((int)hr["timeoutSec"], 2, 120);
+  if (!hr["source"].isNull()) {
+    const char* src = hr["source"] | "auto";
+    for (int k = 0; k < 3; k++) if (!strcmp(src, kSourceNames[k])) c.hrSource = k;
+  }
   JsonArrayConst z = d["zones"];
   for (int i = 0; i < 6 && i < (int)z.size(); i++) palFromJson(c.zones[i], z[i]);
   palFromJson(c.noSignal, d["noSignal"]);

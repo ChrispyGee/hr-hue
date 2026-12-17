@@ -38,7 +38,9 @@ Garmin watch --BLE HR broadcast--> ESP32-S3 --HTTPS (Hue v2 API, LAN)--> Hue Bri
 | A BLE heart-rate source | A Garmin watch with heart-rate broadcast, or a strap such as a Polar H10 or Garmin HRM-Dual. |
 | Optional OLED | Not supported by the firmware yet. |
 
-ANT+ is not supported. Most watches and straps that offer ANT+ also broadcast over BLE.
+ANT+ is supported through a USB-stick bridge running on a computer
+([docs/ant-plus.md](docs/ant-plus.md)); the board itself only has Bluetooth. Most watches and straps that
+offer ANT+ also broadcast over BLE, in which case you don't need it.
 Details and buying notes: [docs/hardware.md](docs/hardware.md).
 
 ## Quick start
@@ -78,6 +80,7 @@ model and firmware). Enabling the broadcast during an activity also works on new
 
 ```bash
 pio test -e native            # C++ unit tests (zones, hysteresis, patterns) on your machine
+python3 -m unittest discover -s bridge/tests   # ANT+ bridge tests
 node tools/test_ui_patterns.js   # checks the UI's pattern preview matches the firmware
 python3 tools/mock_server.py 8080  # serve the real UI with a fake device at http://localhost:8080
 pio run -e esp32-s3-n16r8     # build the firmware
@@ -90,11 +93,13 @@ Layout:
 | `src/zones.*` | Zone and on/off tracking with hysteresis and hold time (pure C++, unit-tested) |
 | `src/patterns.*` | Gradient patterns: gradient, solid, bands, mirror, reverse, level bar (pure C++, unit-tested) |
 | `src/hr_ble.*` | NimBLE client for the Heart Rate Service |
+| `src/hrsource.*` | Chooses between Bluetooth and the ANT+ bridge feed (pure C++, unit-tested) |
 | `src/hue.*` | Hue v2 HTTPS client; background task, change detection, rate limiting |
 | `src/config.*` | Settings and JSON (de)serialisation, stored in LittleFS |
 | `src/web.*`, `src/index_html.h` | HTTP API and the single-page web UI |
 | `src/main.cpp` | Wi-Fi setup and the 200 ms control loop |
 | `test/` | Unity tests run by `pio test -e native` |
+| `bridge/` | ANT+ USB-stick bridge (`hr_bridge.py`) and its tests |
 | `tools/` | Mock device server and UI/firmware pattern check |
 | `docs/` | Hardware, configuration reference, HTTP API |
 
@@ -110,6 +115,7 @@ CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs the host tests an
 - **The web UI is plain HTTP.** The optional password is sent with HTTP Basic auth and is not
   encrypted. Do not expose the board to the internet.
 - Colours are not beat-synchronised, because of the bridge's command rate limit.
+- ANT+ goes through a separate bridge program and has not been tried with a real stick.
 - No OLED support yet.
 
 ## Licence

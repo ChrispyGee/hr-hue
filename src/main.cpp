@@ -5,6 +5,7 @@
 #include "app.h"
 #include "config.h"
 #include "hr_ble.h"
+#include "hrsource.h"
 #include "hue.h"
 #include "patterns.h"
 #include "web.h"
@@ -26,6 +27,7 @@ void applyConfig() {
     onoff[i].configure(o.onBpm, o.offBpm, o.dwellSec * 1000UL);
   }
   hrBleSetFilter(g_cfg.watchAddr, g_cfg.watchName);
+  hrBleSetEnabled(g_cfg.hrSource != HR_NET);
   hueConfigure(g_cfg.hueIp, g_cfg.hueKey, g_cfg.transitionMs);
 }
 
@@ -103,9 +105,19 @@ void loop() {
   if (g_live.simEnabled) {
     bpm = g_live.simBpm;
     signal = true;
+    g_live.source = HRS_NONE;
   } else {
-    bpm = hrBleBpm();
-    signal = hrBleConnected() && (uint32_t)(now - hrBleLastMs()) < g_cfg.timeoutSec * 1000UL && bpm > 0;
+    HrSample ble, net;
+    ble.valid = hrBleConnected();
+    ble.bpm = hrBleBpm();
+    ble.ageMs = now - hrBleLastMs();
+    net.valid = g_live.netMs != 0;
+    net.bpm = g_live.netBpm;
+    net.ageMs = now - g_live.netMs;
+    HrPick pick = pickHr(g_cfg.hrSource, ble, net, g_cfg.timeoutSec * 1000UL);
+    bpm = pick.bpm;
+    signal = pick.signal;
+    g_live.source = pick.source;
   }
   g_live.bpm = signal ? bpm : 0;
   g_live.signal = signal;

@@ -21,8 +21,9 @@ Notes for the N16R8:
 
 ## ANT+
 
-ANT+ needs either an nRF52 running Nordic's ANT stack (no Wi-Fi) or a USB ANT+ stick on a Pi
-or PC. It is not supported here. Garmin watches and most straps also broadcast over BLE, which is used instead.
+The ESP32-S3 has no ANT radio. An ANT+ USB stick is supported by plugging it into a computer that runs
+`bridge/hr_bridge.py`, which forwards readings to the board over Wi-Fi. See [ant-plus.md](ant-plus.md).
+Garmin watches and most straps also broadcast over BLE, which needs no extra hardware.
 
 ## Philips Hue
 

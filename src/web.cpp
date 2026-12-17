@@ -44,6 +44,8 @@ static void handleStatus() {
   for (int i = 0; i < g_cfg.nOutputs; i++) oo.add(g_live.outOn[i]);
   d["sim"] = g_live.simEnabled;
   d["bleConnected"] = hrBleConnected();
+  d["source"] = g_live.source == 1 ? "ble" : g_live.source == 2 ? "network" : "none";
+  d["netAgeMs"] = g_live.netMs ? (uint32_t)(millis() - g_live.netMs) : -1;
   d["watch"] = hrBleDeviceName();
   d["wifi"] = WiFi.status() == WL_CONNECTED;
   d["ip"] = WiFi.status() == WL_CONNECTED ? WiFi.localIP().toString() : WiFi.softAPIP().toString();
@@ -152,6 +154,18 @@ static void handleSim() {
   sendMsg(true, "OK");
 }
 
+// Heart rate pushed by an external source such as the ANT+ USB-stick bridge.
+static void handleHr() {
+  if (!auth()) return;
+  JsonDocument d;
+  if (!body(d)) return sendMsg(false, "Invalid JSON", 400);
+  int bpm = d["bpm"] | 0;
+  if (bpm < 30 || bpm > 250) return sendMsg(false, "bpm out of range (30-250)", 400);
+  g_live.netBpm = bpm;
+  g_live.netMs = millis() ? millis() : 1;  // 0 means "never"
+  sendMsg(true, "OK");
+}
+
 static void handleReboot() {
   if (!auth()) return;
   sendMsg(true, "Rebooting");
@@ -174,6 +188,7 @@ void webBegin() {
   server.on("/api/hue/lights", HTTP_GET, handleHueLights);
   server.on("/api/test", HTTP_POST, handleTest);
   server.on("/api/sim", HTTP_POST, handleSim);
+  server.on("/api/hr", HTTP_POST, handleHr);
   server.on("/api/reboot", HTTP_POST, handleReboot);
   server.onNotFound([] { server.send(404, "text/plain", "Not found"); });
   server.begin();

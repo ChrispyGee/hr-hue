@@ -39,6 +39,7 @@ struct Config {
   int maxHr = 190;
   float pct[5] = {50, 60, 70, 80, 90};
   int hyst = 3, dwellSec = 4, timeoutSec = 10;
+  uint8_t hrSource = 0;  // HrMode: 0 auto (BLE then network), 1 BLE only, 2 network only
   Palette zones[6];   // 0 = rest, 1..5 = zones
   Palette noSignal;
   Output outputs[kMaxOutputs];

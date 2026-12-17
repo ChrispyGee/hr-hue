@@ -41,7 +41,14 @@ small{color:var(--mut)}
 
 <section>
   <h2>Watch</h2>
-  <small>On the watch enable broadcast heart rate (Settings → Sensors &amp; Accessories → Wrist Heart Rate).</small>
+  <div class="row">
+    <div><label>Heart-rate source</label><select id="hrSource">
+      <option value="auto">Automatic (Bluetooth, else ANT+ bridge)</option>
+      <option value="ble">Bluetooth only</option>
+      <option value="network">ANT+ bridge only (USB stick on another computer)</option></select></div>
+  </div>
+  <small>Bluetooth: on the watch enable broadcast heart rate (Settings → Sensors &amp; Accessories → Wrist Heart Rate).
+  ANT+: run <code>bridge/hr_bridge.py</code> on a computer with the USB stick.</small>
   <div id="devs" style="margin:8px 0"></div>
   <div class="row">
     <div><label>Selected watch address</label><input type="text" id="watchAddr" placeholder="blank = first heart-rate device seen"></div>
@@ -217,6 +224,7 @@ function fill(){
   $('watchAddr').value=cfg.watch.addr;$('watchName').value=cfg.watch.name;
   $('hueIp').value=cfg.hue.ip;$('transitionMs').value=cfg.hue.transitionMs;
   $('keystate').textContent=cfg.hue.keySet?'✓ Paired.':'Not paired yet.';
+  $('hrSource').value=cfg.hr.source||'auto';
   $('maxHr').value=cfg.hr.max;$('hyst').value=cfg.hr.hyst;$('dwellSec').value=cfg.hr.dwellSec;$('timeoutSec').value=cfg.hr.timeoutSec;
   $('pcts').innerHTML='';
   cfg.hr.pct.forEach((v,i)=>{const d=document.createElement('div');
@@ -229,6 +237,7 @@ function collect(){
   const n=id=>+$(id).value;
   cfg.watch.addr=$('watchAddr').value.trim();cfg.watch.name=$('watchName').value.trim();
   cfg.hue.ip=$('hueIp').value.trim();cfg.hue.transitionMs=n('transitionMs');
+  cfg.hr.source=$('hrSource').value;
   cfg.hr.max=n('maxHr');cfg.hr.hyst=n('hyst');cfg.hr.dwellSec=n('dwellSec');cfg.hr.timeoutSec=n('timeoutSec');
   cfg.hr.pct=[0,1,2,3,4].map(i=>+$('pct'+i).value);
   cfg.wifi.ssid=$('ssid').value.trim();if($('wpass').value)cfg.wifi.pass=$('wpass').value;
@@ -248,7 +257,7 @@ async function poll(){
     const s=await api('/api/status');
     $('bpm').textContent=s.signal?s.bpm:'--';
     const sw=(s.outOn||[]).map((v,i)=>v<0?'':pill((cfg.outputs[i]?cfg.outputs[i].name:'Light')+': '+(v?'ON':'off'),null)).join('');
-    $('pills').innerHTML=pill(s.sim?'Simulated':s.bleConnected?'Watch: '+(s.watch||'connected'):'Watch: searching…',s.sim||s.bleConnected)+
+    $('pills').innerHTML=pill(s.sim?'Simulated':s.source=='network'?'ANT+ bridge':s.bleConnected?'Watch: '+(s.watch||'connected'):'Watch: searching…',s.sim||s.bleConnected||s.source=='network')+
       pill(s.signal?(s.zone==0?'Rest':'Zone '+s.zone):'No signal',s.signal)+
       pill(!s.hueConfigured?'Hue: not paired':s.hueOk?'Hue OK':'Hue: '+(s.hueError||'waiting'),s.hueConfigured?s.hueOk:false)+
       sw+pill(s.ap?'Setup AP '+s.ip:s.ip,null);

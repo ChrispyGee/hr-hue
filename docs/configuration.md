@@ -12,6 +12,7 @@ Everything is set in the web UI and stored as JSON in `/config.json` on the boar
 | Step-down margin | Heart rate must fall this many bpm below a boundary before dropping a zone. |
 | Hold before change | A new zone must persist this long before lights change. `0` = immediate. |
 | Signal timeout | No reading for this long counts as "no signal". |
+| Heart-rate source | `auto` (Bluetooth, else ANT+ bridge), `ble`, or `network` (ANT+ bridge only). See [ant-plus.md](ant-plus.md). |
 
 ## Zone colours and patterns
 
@@ -57,7 +58,7 @@ first heart-rate device seen is used, which may be a neighbour's strap.
   "ui": {"password": ""},
   "hue": {"ip": "192.168.1.50", "key": "<app key>", "transitionMs": 1000},
   "watch": {"addr": "", "name": "fenix"},
-  "hr": {"max": 190, "pct": [50, 60, 70, 80, 90], "hyst": 3, "dwellSec": 4, "timeoutSec": 10},
+  "hr": {"source": "auto", "max": 190, "pct": [50, 60, 70, 80, 90], "hyst": 3, "dwellSec": 4, "timeoutSec": 10},
   "zones": [{"bri": 30, "pattern": "gradient", "colors": ["#2030ff"]}],
   "noSignal": {"bri": 15, "pattern": "solid", "colors": ["#9020ff"]},
   "outputs": [

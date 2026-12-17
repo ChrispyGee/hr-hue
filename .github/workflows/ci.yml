@@ -14,6 +14,13 @@ jobs:
       - run: pip install platformio
       - run: pio test -e native
       - run: node tools/test_ui_patterns.js
+  bridge-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: python3 -m unittest discover -s bridge/tests -v
   firmware:
     runs-on: ubuntu-latest
     steps:
