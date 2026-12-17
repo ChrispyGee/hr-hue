@@ -213,6 +213,6 @@ bool hueListLights(const String& ip, const String& key, String& jsonOut, String&
 bool hueDiscover(String& ipOut) {
   int n = MDNS.queryService("hue", "tcp");
   if (n <= 0) return false;
-  ipOut = MDNS.IP(0).toString();
+  ipOut = MDNS.address(0).toString();
   return true;
 }
