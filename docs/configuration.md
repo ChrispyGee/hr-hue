@@ -40,6 +40,12 @@ Up to six lights. Each has one behaviour:
 
 *No signal* uses the No-signal palette for colour modes; on/off lights follow their own setting.
 
+**Lights that are off are left alone.** Gradient, colour and brightness modes only change a light while it is already
+on. The board reads each light's state from the bridge every few seconds and never sends a switch-on command for them.
+If you switch one on, it picks up the current zone within a few seconds. A zone with brightness 0 switches the light off
+if it is on, and nothing switches it back on afterwards. Only *On / off* lights are switched on by the board, since that
+is their job. The **Test** buttons follow the same rule, so a strip that is off will not light up for a test.
+
 ## Hue transition
 
 Colour transition time in milliseconds sent with each command (0-10000). Default 1000.

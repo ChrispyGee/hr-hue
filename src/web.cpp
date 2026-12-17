@@ -8,6 +8,7 @@
 #include "hr_ble.h"
 #include "hue.h"
 #include "index_html.h"
+#include "build_info.h"
 
 static WebServer server(80);
 
@@ -44,7 +45,7 @@ static void handleStatus() {
   JsonArray oo = d["outOn"].to<JsonArray>();
   for (int i = 0; i < g_cfg.nOutputs; i++) oo.add(g_live.outOn[i]);
   d["sim"] = g_live.simEnabled;
-  d["fw"] = __DATE__ " " __TIME__;
+  d["fw"] = FW_BUILD;
   d["bleConnected"] = hrBleConnected();
   d["watch"] = hrBleDeviceName();
   d["wifi"] = WiFi.status() == WL_CONNECTED;

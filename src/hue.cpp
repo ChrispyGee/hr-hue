@@ -16,6 +16,7 @@ static String g_err;
 static uint32_t g_lastSend = 0;
 static uint32_t g_retryAt = 0;
 
+static const uint32_t kStatePollMs = 2500;   // how often to read which lights are on
 static const uint32_t kMinIntervalMs = 400;  // bridge allows ~10 light cmds/s; stay well under
 
 static int request(const char* method, const String& ip, const String& path,
@@ -71,10 +72,11 @@ static String buildBody(const HueCmd& c, uint16_t transitionMs) {
   if (c.kind == HK_ONOFF) {
     d["on"]["on"] = c.on;
   } else {
+    // Colour, gradient and brightness updates never switch a light on: the worker only sends them to lights
+    // that are already on, and the body deliberately has no "on" field. Brightness 0 switches the light off.
     if (c.bri == 0) {
       d["on"]["on"] = false;
     } else {
-      d["on"]["on"] = true;
       d["dimming"]["brightness"] = c.bri;
       if (c.kind == HK_COLOUR || (c.kind == HK_GRADIENT && c.n <= 1)) {
         addXy(d.as<JsonObject>(), c.rgb[0]);
@@ -99,6 +101,25 @@ static bool putLight(const String& ip, const String& key, const String& id,
   return false;
 }
 
+// Reads which of the targeted lights are currently on. on[i] = 1 on, 0 off, -1 unknown.
+static bool fetchOnStates(const String& ip, const String& key, const HueTarget& t, int8_t* on) {
+  for (int i = 0; i < kHueMaxCmds; i++) on[i] = -1;
+  String resp;
+  if (request("GET", ip, "/clip/v2/resource/light", key, "", &resp) != 200) return false;
+  JsonDocument filter;
+  filter["data"][0]["id"] = true;
+  filter["data"][0]["on"]["on"] = true;
+  JsonDocument doc;
+  if (deserializeJson(doc, resp, DeserializationOption::Filter(filter))) return false;
+  for (JsonVariant l : doc["data"].as<JsonArray>()) {
+    const char* id = l["id"] | "";
+    if (!l["on"]["on"].is<bool>()) continue;
+    for (int i = 0; i < t.count; i++)
+      if (!strcmp(t.cmd[i].id, id)) on[i] = l["on"]["on"].as<bool>() ? 1 : 0;
+  }
+  return true;
+}
+
 static int slotFor(const char* id) {
   for (int i = 0; i < kHueMaxCmds; i++) if (g_lastId[i] == id) return i;
   for (int i = 0; i < kHueMaxCmds; i++) if (g_lastId[i].length() == 0) { g_lastId[i] = id; return i; }
@@ -119,14 +140,39 @@ static void worker(void*) {
     xSemaphoreGive(g_mu);
     if (!ip.length() || !key.length()) continue;
 
+    // Colour-type lights are only touched while they are on, so poll their power state.
+    static int8_t on[kHueMaxCmds];
+    static uint32_t statesAt = 0;
+    bool needStates = false;
+    for (int i = 0; i < t.count; i++)
+      if (t.cmd[i].kind != HK_NONE && t.cmd[i].kind != HK_ONOFF && t.cmd[i].id[0]) needStates = true;
+    if (needStates && (uint32_t)(now - statesAt) >= kStatePollMs) {
+      statesAt = now;
+      if (!fetchOnStates(ip, key, t, on)) {  // states stay unknown, so no light is touched this round
+        xSemaphoreTake(g_mu, portMAX_DELAY);
+        g_ok = false;
+        g_err = "Cannot read light state from bridge";
+        xSemaphoreGive(g_mu);
+      }
+    } else if (!needStates) {
+      for (int i = 0; i < kHueMaxCmds; i++) on[i] = -1;
+    }
+
     String err;
     bool sent = false, fail = false;
     for (int i = 0; i < t.count && !fail; i++) {
       const HueCmd& c = t.cmd[i];
       if (c.kind == HK_NONE || !c.id[0]) continue;
-      String body = buildBody(c, tr);
       int slot = slotFor(c.id);
-      if (slot < 0 || body == g_lastBody[slot]) continue;
+      if (slot < 0) continue;
+      if (c.kind != HK_ONOFF) {
+        if (on[i] != 1) {                // off or unknown: leave it alone
+          if (on[i] == 0) g_lastBody[slot] = "";  // when it is switched on, send the current state straight away
+          continue;
+        }
+      }
+      String body = buildBody(c, tr);
+      if (body == g_lastBody[slot]) continue;
       if (putLight(ip, key, c.id, body, err)) g_lastBody[slot] = body;
       else fail = true;
       sent = true;
