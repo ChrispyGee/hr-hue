@@ -109,6 +109,16 @@ small{color:var(--mut)}
   </div>
 </section>
 
+<section>
+  <h2>Firmware</h2>
+  <small>Running build: <span id="fwVer">…</span></small>
+  <div class="row">
+    <div><label>Application image (hr-hue-esp32s3-app.bin)</label><input type="file" id="fwFile" accept=".bin"></div>
+    <button class="sec" onclick="fwUpload()">Upload &amp; reboot</button>
+  </div>
+  <progress id="fwBar" value="0" max="100" style="width:100%;display:none"></progress>
+</section>
+
 <button onclick="save()" style="width:100%;padding:12px">Save settings</button>
 <div id="msg"></div>
 </main>
@@ -241,6 +251,18 @@ async function testZone(){await save();await api('/api/test',{zone:+$('testZone'
 async function testPlug(v){await api('/api/test',{plug:v,seconds:15});msg('On/off lights '+(v?'on':'off'))}
 async function sim(){$('simVal').textContent=$('simBpm').value;
   await api('/api/sim',{enabled:$('simOn').checked,bpm:+$('simBpm').value})}
+function fwUpload(){
+  const f=$('fwFile').files[0];if(!f)return msg('Choose the .bin file first');
+  if(!confirm('Upload '+f.name+' ('+Math.round(f.size/1024)+' KB) and reboot?'))return;
+  const x=new XMLHttpRequest(),fd=new FormData(),bar=$('fwBar');
+  fd.append('firmware',f,f.name);bar.style.display='block';bar.value=0;
+  x.open('POST','/api/update');
+  x.upload.onprogress=e=>{if(e.lengthComputable)bar.value=e.loaded/e.total*100};
+  x.onload=()=>{let m='HTTP '+x.status;try{m=JSON.parse(x.responseText).message}catch(e){}
+    if(x.status==200){msg(m+'. Reloading in 20 s…');setTimeout(()=>location.reload(),20000)}else{msg(m);bar.style.display='none'}};
+  x.onerror=()=>{msg('Upload failed (connection lost)');bar.style.display='none'};
+  x.send(fd);
+}
 async function reboot(){await api('/api/reboot',{});msg('Rebooting… reload in ~15 s')}
 
 function pill(t,ok){return `<span class="pill ${ok===true?'ok':ok===false?'bad':''}">${t}</span>`}
@@ -248,6 +270,7 @@ async function poll(){
   try{
     const s=await api('/api/status');
     $('bpm').textContent=s.signal?s.bpm:'--';
+    if(s.fw)$('fwVer').textContent=s.fw;
     const sw=(s.outOn||[]).map((v,i)=>v<0?'':pill((cfg.outputs[i]?cfg.outputs[i].name:'Light')+': '+(v?'ON':'off'),null)).join('');
     $('pills').innerHTML=pill(s.sim?'Simulated':s.bleConnected?'Watch: '+(s.watch||'connected'):'Watch: searching…',s.sim||s.bleConnected)+
       pill(s.signal?(s.zone==0?'Rest':'Zone '+s.zone):'No signal',s.signal)+

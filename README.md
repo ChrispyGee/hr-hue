@@ -68,6 +68,8 @@ If the board does not show up as a serial device, hold **BOOT** while plugging i
 
 Set a UI password under *Wi-Fi & access* (user name `admin`) if anyone else shares your network.
 
+Later updates can be sent over Wi-Fi, see [docs/updating.md](docs/updating.md).
+
 ## Garmin setup
 
 Garmin watches only expose heart rate to other devices when told to. Look for

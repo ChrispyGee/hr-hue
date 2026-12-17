@@ -1,6 +1,7 @@
 #include "web.h"
 #include <ArduinoJson.h>
 #include <WebServer.h>
+#include <Update.h>
 #include <WiFi.h>
 #include "app.h"
 #include "config.h"
@@ -43,6 +44,7 @@ static void handleStatus() {
   JsonArray oo = d["outOn"].to<JsonArray>();
   for (int i = 0; i < g_cfg.nOutputs; i++) oo.add(g_live.outOn[i]);
   d["sim"] = g_live.simEnabled;
+  d["fw"] = __DATE__ " " __TIME__;
   d["bleConnected"] = hrBleConnected();
   d["watch"] = hrBleDeviceName();
   d["wifi"] = WiFi.status() == WL_CONNECTED;
@@ -159,6 +161,49 @@ static void handleReboot() {
   ESP.restart();
 }
 
+// --- Over-the-air firmware update: POST the application image (firmware.bin) as multipart form data.
+static bool g_updAuthOk = false;
+static String g_updErr;
+
+static void handleUpdateUpload() {
+  HTTPUpload& up = server.upload();
+  if (up.status == UPLOAD_FILE_START) {
+    g_updErr = "";
+    g_updAuthOk = g_cfg.uiPass.length() == 0 || server.authenticate("admin", g_cfg.uiPass.c_str());
+    if (!g_updAuthOk) return;
+    hrBlePause(true);  // free the radio so the upload does not stall
+    if (!Update.begin(UPDATE_SIZE_UNKNOWN, U_FLASH)) g_updErr = Update.errorString();
+  } else if (up.status == UPLOAD_FILE_WRITE) {
+    if (!g_updAuthOk || g_updErr.length()) return;
+    // The first chunk must be an application image: the app descriptor magic (0xABCD5432) sits at offset 32.
+    // This rejects the merged factory image and other non-application files.
+    if (up.totalSize == 0) {
+      bool ok = up.currentSize >= 36 && up.buf[0] == 0xE9 && up.buf[32] == 0x32 && up.buf[33] == 0x54 &&
+                up.buf[34] == 0xCD && up.buf[35] == 0xAB;
+      if (!ok) {
+        g_updErr = "Not an application image. Upload firmware.bin (hr-hue-esp32s3-app.bin), not the factory image";
+        Update.abort();
+        return;
+      }
+    }
+    if (Update.write(up.buf, up.currentSize) != up.currentSize) g_updErr = Update.errorString();
+  } else if (up.status == UPLOAD_FILE_END) {
+    if (g_updAuthOk && !g_updErr.length() && !Update.end(true)) g_updErr = Update.errorString();
+  } else if (up.status == UPLOAD_FILE_ABORTED) {
+    Update.abort();
+    hrBlePause(false);
+  }
+}
+
+static void handleUpdateDone() {
+  if (g_updErr.length() || !g_updAuthOk) hrBlePause(false);  // failed: resume scanning
+  if (!g_updAuthOk) return sendMsg(false, "Unauthorized", 401);
+  if (g_updErr.length()) return sendMsg(false, "Update failed: " + g_updErr, 400);
+  sendMsg(true, "Update written, rebooting");
+  delay(500);
+  ESP.restart();
+}
+
 void webBegin() {
   server.on("/", HTTP_GET, [] {
     if (!auth()) return;
@@ -175,6 +220,7 @@ void webBegin() {
   server.on("/api/test", HTTP_POST, handleTest);
   server.on("/api/sim", HTTP_POST, handleSim);
   server.on("/api/reboot", HTTP_POST, handleReboot);
+  server.on("/api/update", HTTP_POST, handleUpdateDone, handleUpdateUpload);
   server.onNotFound([] { server.send(404, "text/plain", "Not found"); });
   server.begin();
 }

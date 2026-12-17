@@ -1,4 +1,5 @@
 #include <Arduino.h>
+#include <ArduinoOTA.h>
 #include <ESPmDNS.h>
 #include <LittleFS.h>
 #include <WiFi.h>
@@ -36,6 +37,14 @@ static void onWifiUp() {
   Serial.printf("wifi: connected, http://%s/\n", WiFi.localIP().toString().c_str());
   MDNS.begin("hr-hue");
   MDNS.addService("http", "tcp", 80);
+  static bool otaStarted = false;
+  if (!otaStarted) {  // network upload for `pio run -e ota -t upload`; same password as the web UI
+    otaStarted = true;
+    ArduinoOTA.setHostname("hr-hue");
+    if (g_cfg.uiPass.length()) ArduinoOTA.setPassword(g_cfg.uiPass.c_str());
+    ArduinoOTA.setMdnsEnabled(false);  // mDNS is already running
+    ArduinoOTA.begin();
+  }
 }
 
 static void startWifi() {
@@ -119,6 +128,7 @@ void setup() {
 void loop() {
   webLoop();
   wifiPoll();
+  if (g_wifiUp) ArduinoOTA.handle();
 
   static uint32_t lastTick = 0;
   uint32_t now = millis();

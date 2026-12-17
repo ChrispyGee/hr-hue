@@ -19,6 +19,7 @@ in a POST keep the stored value.
 | POST | `/api/test` | `{zone, plug, seconds}` | Overrides the lights for a while. `zone`: 0-5, -1 = no-signal palette, -2 = none. `plug`: 1 on, 0 off, -1 = none (applies to on/off lights) |
 | POST | `/api/sim` | `{enabled, bpm}` | Simulated heart rate |
 | POST | `/api/reboot` | | Restarts the board |
+| POST | `/api/update` | multipart file `firmware` | Writes an application image (`firmware.bin`) and reboots. Rejects other images. See [updating.md](updating.md) |
 
 ## Try it without hardware
 

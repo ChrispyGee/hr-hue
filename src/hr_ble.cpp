@@ -14,6 +14,7 @@ static std::vector<SeenDevice> g_seen;
 static NimBLEClient* g_client = nullptr;
 static volatile bool g_rescan = false;
 static volatile bool g_go = false;
+static volatile bool g_pause = false;
 
 class ClientCb : public NimBLEClientCallbacks {
   void onConnect(NimBLEClient*) override { Serial.println("ble: link up"); }
@@ -78,6 +79,11 @@ static void bleTask(void*) {
       if (g_client && g_client->isConnected()) g_client->disconnect();
       g_connected = false;
     }
+    if (g_pause) {
+      if (g_client && g_client->isConnected()) g_client->disconnect();
+      vTaskDelay(pdMS_TO_TICKS(200));
+      continue;
+    }
     if (g_connected) { vTaskDelay(pdMS_TO_TICKS(500)); continue; }
 
     NimBLEScanResults res = scan->getResults(6000, false);  // blocks for 6 s (v2 API: ms)
@@ -114,6 +120,14 @@ static void bleTask(void*) {
 }
 
 void hrBleStartScanning() { g_go = true; }
+
+void hrBlePause(bool pause) {
+  g_pause = pause;
+  if (pause) {
+    NimBLEScan* scan = NimBLEDevice::getScan();
+    if (scan && scan->isScanning()) scan->stop();
+  }
+}
 
 void hrBleBegin() {
   g_mu = xSemaphoreCreateMutex();
