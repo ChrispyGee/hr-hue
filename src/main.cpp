@@ -82,12 +82,12 @@ void setup() {
   delay(300);
   if (!LittleFS.begin(true)) Serial.println("LittleFS mount failed");
   configLoad(g_cfg);
+  // Create the BLE/Hue tasks (and their mutexes) before applyConfig() uses them.
+  hrBleBegin();
+  hueBegin();
   applyConfig();
   startWifi();
   webBegin();
-  hrBleBegin();
-  hueBegin();
-  applyConfig();  // re-push now that the BLE/Hue tasks exist
 }
 
 void loop() {

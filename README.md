@@ -48,7 +48,7 @@ Requires [PlatformIO](https://platformio.org/) (`pip install platformio`).
 ```bash
 git clone https://github.com/ChrispyGee/hr-hue.git
 cd hr-hue
-pio run -e esp32-s3-n16r8 -t upload    # build and flash over USB
+pio run -e esp32-s3-n16r8 -t upload    # build and flash over USB (see docs/hardware.md if the board boot-loops)
 pio device monitor                      # serial log at 115200 baud
 ```
 

@@ -1,0 +1,13 @@
+--- a/components/bootloader_support/bootloader_flash/src/bootloader_flash.c
++++ b/components/bootloader_support/bootloader_flash/src/bootloader_flash.c
+@@ -939,6 +939,10 @@
+         if (cpid >= 0x15 && cpid <= 0x16) {
+             matched =  true;
+         }
++    } else if (mfid == 0x70) {
++        if (cpid >= 0x15 && cpid <= 0x20) {
++            matched =  true;
++        }
+     }
+     return matched;
+ }

@@ -16,8 +16,44 @@ Why this chip:
 Notes for the N16R8:
 
 - Octal PSRAM and flash use GPIO 35, 36 and 37 internally. Do not use them.
-- `platformio.ini` sets `qio_opi` memory type and enables USB CDC so the serial log appears on the native USB-C port.
-- If flashing fails, hold BOOT while connecting USB.
+- `platformio.ini` sets the `dio_opi` memory type (DIO flash, octal PSRAM) and enables USB CDC so the serial log appears on the native USB-C port.
+- If flashing fails, hold BOOT, tap RST, then release BOOT to enter download mode. The board then appears as a `/dev/cu.usbmodem*` port.
+
+## Flashing
+
+```sh
+pio run -e esp32-s3-n16r8          # build the application
+tools/bootloader/build.sh          # build the bootloader and merge dist/hr-hue-esp32s3-factory.bin
+dist/flash.sh [port]               # write the merged image at 0x0
+```
+
+`pio run -t upload` also works on boards whose flash is recognised by the standard bootloader. If your board boot-loops
+with `XMC flash startup fail` (see below), use the three steps above instead.
+
+### Boot loop: "XMC flash startup fail"
+
+Some clones sold as N16R8 ship an XMC flash chip that reports ID `0x20 0x70 0x18` (XM25QU128C family). Espressif's
+bootloader has an XMC startup routine that only recognises second ID bytes `0x40`, `0x41` and `0x50`. For an
+unrecognised ID it tries a recovery sequence, the recovery cannot succeed, and the board resets forever:
+
+```
+E (26) bootloader_flash: XMC flash startup fail
+E (26) boot.esp32s3: failed when running XMC startup flow, reboot!
+```
+
+Neither the application nor the flash mode is at fault, and the flash itself reads and writes normally. Check with:
+
+```sh
+~/.platformio/penv/bin/python ~/.platformio/packages/tool-esptoolpy/esptool.py --chip esp32s3 flash-id
+```
+
+If it reports manufacturer `20` and device `7018`, you have this chip. `tools/bootloader/build.sh` builds a bootloader
+with one extra ID range accepted (`tools/bootloader/xmc-0x70.patch`) and merges it into the factory image. The script
+patches PlatformIO's ESP-IDF package temporarily and restores it when it finishes. Disabling XMC support entirely does
+not help, because the bootloader then refuses every XMC chip.
+
+Without the patched bootloader this board class cannot run the firmware. A different board with a standard flash chip
+avoids the problem.
 
 ## ANT+
 
