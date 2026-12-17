@@ -16,7 +16,7 @@ static volatile bool g_rescan = false;
 
 class ClientCb : public NimBLEClientCallbacks {
   void onConnect(NimBLEClient*) override {}
-  void onDisconnect(NimBLEClient*) override {
+  void onDisconnect(NimBLEClient*, int reason) override {
     g_connected = false;
     Serial.println("ble: disconnected");
   }
@@ -43,7 +43,7 @@ static bool connectTo(NimBLEAdvertisedDevice& dev) {
   if (!g_client) {
     g_client = NimBLEDevice::createClient();
     g_client->setClientCallbacks(&g_clientCb, false);
-    g_client->setConnectTimeout(8);
+    g_client->setConnectTimeout(8000);
   }
   if (!g_client->connect(&dev)) return false;
   NimBLERemoteService* svc = g_client->getService(kHrService);
@@ -73,7 +73,7 @@ static void bleTask(void*) {
     }
     if (g_connected) { vTaskDelay(pdMS_TO_TICKS(500)); continue; }
 
-    NimBLEScanResults res = scan->start(6, false);
+    NimBLEScanResults res = scan->getResults(6000, false);  // blocks for 6 s (v2 API: ms)
     String fAddr, fName;
     xSemaphoreTake(g_mu, portMAX_DELAY);
     fAddr = g_fAddr; fName = g_fName;
@@ -83,7 +83,7 @@ static void bleTask(void*) {
     NimBLEAdvertisedDevice* pick = nullptr;
     std::vector<SeenDevice> seen;
     for (int i = 0; i < res.getCount(); i++) {
-      NimBLEAdvertisedDevice dev = res.getDevice(i);
+      NimBLEAdvertisedDevice dev = *res.getDevice(i);
       if (!dev.isAdvertisingService(kHrService)) continue;
       seen.push_back({String(dev.getName().c_str()), String(dev.getAddress().toString().c_str()), dev.getRSSI()});
       if (!pick && matches(dev, fAddr, fName)) pick = new NimBLEAdvertisedDevice(dev);
