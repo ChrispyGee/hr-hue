@@ -22,6 +22,13 @@ and a fan that switches on as you warm up. It also suits breathing and relaxatio
 idea is ambient awareness for a relative who lives alone. This is not a medical device and cannot send alerts today.
 See [docs/use-cases.md](docs/use-cases.md) for ideas, what the firmware can and cannot do for each, and the limits.
 
+## Example installation
+
+![The board in a 3D-printed case, with a Hue gradient lightstrip along the skirting board and a fan on a Hue smart plug](docs/img/example-installation.jpg)
+
+The board sits in the [ESP32-S3 DevKitC Basic Case](https://makerworld.com/en/models/159341-esp32-s3-devkitc-basic-case).
+It drives a Hue Gradient Lightstrip along the skirting board and a fan that is plugged into a Hue smart plug.
+
 ## The web page
 
 The board serves its own page: a live heart-rate readout, the heart-rate source, the Hue Bridge, per-light

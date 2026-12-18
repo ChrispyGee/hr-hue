@@ -111,7 +111,7 @@ calipers before printing**. The standard dual USB-C DevKitC-1 is about 28 x 63 m
 | --- | --- |
 | [ESP32-S3 DevKitC Case, print-in-place (MakerWorld)](https://makerworld.com/en/models/3391541) | First choice. Made for the dual USB-C DevKitC, both ports accessible, window for the onboard RGB LED, no supports needed. The author warns that boards from different makers vary. |
 | [Teyleten ESP32-S3-WROOM-1 Case (Printables)](https://www.printables.com/model/565403-teyleten-robot-esp32-s3-wroom-1-case) | Alternative. Snaps together with no glue or hardware. Designed around a 28.1 mm wide Teyleten clone with unsoldered pins. |
-| [Basic case (MakerWorld)](https://makerworld.com/en/models/159341) | Plain design. A commenter reports a snug fit. |
+| [Basic case (MakerWorld)](https://makerworld.com/en/models/159341) | Plain design. Used in the tested build (see the photo in the README). A commenter reports a snug fit. |
 | [N16R8 case with passive cooling (MakerWorld)](https://makerworld.com/models/2611728) | Needs M3 heat-set inserts. Described as a snug fit. |
 | [Snap-fit / magnetic cases (MakerWorld)](https://makerworld.com/models/1763319) | Several header and cable-mount variants. |
 
