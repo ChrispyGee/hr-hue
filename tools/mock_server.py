@@ -23,6 +23,24 @@ cfg = {
  ],
 }
 sim = {"enabled": False, "bpm": 120}
+demo = {"start": None, "hold": 8}
+RAMP = 3
+
+def demo_state():
+    """Mirror of src/demo.cpp: rest, 1..5, 4..1, rest; each held `hold` s with 3 s ramps."""
+    if demo["start"] is None: return None
+    pct = cfg["hr"]["pct"]; mx = cfg["hr"]["max"]
+    mid = [pct[0] * 0.85 * mx / 100] + [((pct[z - 1] + (pct[z] if z < 5 else 100)) / 2) * mx / 100 for z in range(1, 6)]
+    order = [0, 1, 2, 3, 4, 5, 4, 3, 2, 1, 0]
+    n, hold = len(order), demo["hold"]
+    total = n * hold + (n - 1) * RAMP
+    t = time.time() - demo["start"]
+    if t >= total: demo["start"] = None; return None
+    i, r = int(t // (hold + RAMP)), t % (hold + RAMP)
+    if i >= n - 1: return round(mid[order[-1]]), n - 1, int(t), total, n
+    if r < hold: return round(mid[order[i]]), i, int(t), total, n
+    f = (r - hold) / RAMP
+    return round(mid[order[i]] + f * (mid[order[i + 1]] - mid[order[i]])), i + 1, int(t), total, n
 lights = [{"id": "s1", "name": "Gradient lightstrip", "archetype": "hue_lightstrip", "gradient": True, "color": True, "dimming": True, "points": 5},
           {"id": "p1", "name": "Smart plug", "archetype": "plug", "gradient": False, "color": False, "dimming": False, "points": 0},
           {"id": "l1", "name": "Desk lamp", "archetype": "table_shade", "gradient": False, "color": False, "dimming": True, "points": 0},
@@ -44,8 +62,10 @@ class H(BaseHTTPRequestHandler):
         p = self.path
         if p == "/": self.send(HTML, "text/html")
         elif p == "/api/status":
-            bpm = sim["bpm"] if sim["enabled"] else int(128 + 25 * __import__("math").sin(time.time() / 6) + random.randint(-2, 2))
+            ds = demo_state()
+            bpm = ds[0] if ds else sim["bpm"] if sim["enabled"] else int(128 + 25 * __import__("math").sin(time.time() / 6) + random.randint(-2, 2))
             self.send({"bpm": bpm, "signal": True, "zone": zone(bpm), "outOn": [-1, -1, int(bpm >= 150)], "sim": sim["enabled"],
+                       "demo": {"on": bool(ds), "step": ds[1] if ds else 0, "steps": ds[4] if ds else 0, "elapsed": ds[2] if ds else 0, "total": ds[3] if ds else 0},
                        "bleConnected": True, "watch": "fenix 8 Pro", "fw": "2026-12-17 23:36:08", "wifi": True, "ip": "192.168.1.77", "ap": False,
                        "hueConfigured": True, "hueOk": True, "hueError": ""})
         elif p == "/api/config": self.send(cfg)
@@ -57,6 +77,8 @@ class H(BaseHTTPRequestHandler):
     def do_POST(self):
         b = self.body()
         if self.path == "/api/sim": sim.update(enabled=b.get("enabled", False), bpm=b.get("bpm", 120)); self.send({"ok": True, "message": "OK"})
+        elif self.path == "/api/demo":
+            demo.update(start=None if b.get("action") == "stop" else time.time(), hold=b.get("hold", 8)); self.send({"ok": True, "message": "OK"})
         elif self.path == "/api/config": cfg.update({k: v for k, v in b.items() if k in cfg}); self.send({"ok": True, "message": "Saved."})
         else: self.send({"ok": True, "message": "Mock: " + self.path})
 

@@ -78,7 +78,7 @@ small{color:var(--mut)}
     <div><label>Hold before change (s)</label><input type="number" id="dwellSec"></div>
     <div><label>Signal timeout (s)</label><input type="number" id="timeoutSec"></div>
   </div>
-  <label>Zone lower bounds (% of max)</label>
+  <label>Zone lower bounds: <b>percent</b> of max HR, not bpm (for example 50 to 90)</label>
   <div class="row" id="pcts"></div>
   <div id="zones"></div>
 </section>
@@ -90,6 +90,13 @@ small{color:var(--mut)}
     <button class="sec" onclick="testZone()">Show (15 s)</button>
     <button class="sec" onclick="testPlug(1)">On/off lights: on</button>
     <button class="sec" onclick="testPlug(0)">On/off lights: off</button>
+  </div>
+  <div class="row">
+    <div><label>Demo sweep</label><select id="demoSpeed">
+      <option value="5">Quick (about 1 min)</option><option value="8" selected>Normal (about 2 min)</option>
+      <option value="15">Slow (about 3½ min)</option></select></div>
+    <button id="demoBtn" onclick="demoToggle()">Run demo</button>
+    <div id="demoInfo" style="flex:1;min-width:140px"><small>Climbs through every zone and back down using your real zone and on/off settings.</small></div>
   </div>
   <div class="row">
     <div><label><input type="checkbox" id="simOn" onchange="sim()"> Simulate heart rate</label>
@@ -231,7 +238,8 @@ function fill(){
   $('maxHr').value=cfg.hr.max;$('hyst').value=cfg.hr.hyst;$('dwellSec').value=cfg.hr.dwellSec;$('timeoutSec').value=cfg.hr.timeoutSec;
   $('pcts').innerHTML='';
   cfg.hr.pct.forEach((v,i)=>{const d=document.createElement('div');
-    d.innerHTML=`<label>Zone ${i+1}</label><input type="number" id="pct${i}" value="${v}">`;$('pcts').appendChild(d)});
+    d.innerHTML=`<label>Zone ${i+1} (%)</label><input type="number" id="pct${i}" value="${v}" min="10" max="100" step="1" oninput="pctInfo()"><small id="pctbpm${i}"></small>`;$('pcts').appendChild(d)});
+  $('maxHr').oninput=pctInfo;pctInfo();
   $('ssid').value=cfg.wifi.ssid;
   $('testZone').innerHTML=ZN.map((n,i)=>`<option value="${i==6?-1:i}">${n}</option>`).join('');
   renderOuts();fillAdd();renderZones();
@@ -249,6 +257,26 @@ async function save(){const r=await api('/api/config',collect());msg(r.message);
   if(r.ok){$('wpass').value='';$('upass').value=''}}
 async function testZone(){await save();await api('/api/test',{zone:+$('testZone').value,seconds:15});msg('Showing on the lights for 15 s')}
 async function testPlug(v){await api('/api/test',{plug:v,seconds:15});msg('On/off lights '+(v?'on':'off'))}
+let demoOn=false;
+function pctInfo(){
+  const mx=+$('maxHr').value;let prev=10;
+  for(let i=0;i<5;i++){
+    const v=+$('pct'+i).value,bad=!(v>=prev&&v<=100);
+    $('pctbpm'+i).textContent=bad?'use 10–100 %, rising':'starts at '+Math.round(v*mx/100)+' bpm';
+    $('pctbpm'+i).style.color=bad?'#ff6b6b':'';
+    if(!bad)prev=v;
+  }
+}
+async function demoToggle(){
+  if(demoOn){await api('/api/demo',{action:'stop'});msg('Demo stopped')}
+  else{await save();await api('/api/demo',{action:'start',hold:+$('demoSpeed').value});msg('Demo started')}
+}
+function demoShow(d){
+  demoOn=!!(d&&d.on);
+  $('demoBtn').textContent=demoOn?'Stop demo':'Run demo';
+  $('demoInfo').innerHTML=demoOn?`<small>Step ${d.step+1} of ${d.steps} · ${d.elapsed} of ${d.total} s</small><div style="height:6px;background:#2a2f3a;border-radius:3px;margin-top:4px"><div style="height:6px;width:${Math.min(100,100*d.elapsed/Math.max(1,d.total))}%;background:#4da3ff;border-radius:3px"></div></div>`
+    :'<small>Climbs through every zone and back down using your real zone and on/off settings.</small>';
+}
 async function sim(){$('simVal').textContent=$('simBpm').value;
   await api('/api/sim',{enabled:$('simOn').checked,bpm:+$('simBpm').value})}
 function fwUpload(){
@@ -271,8 +299,9 @@ async function poll(){
     const s=await api('/api/status');
     $('bpm').textContent=s.signal?s.bpm:'--';
     if(s.fw)$('fwVer').textContent=s.fw;
+    demoShow(s.demo);
     const sw=(s.outOn||[]).map((v,i)=>v<0?'':pill((cfg.outputs[i]?cfg.outputs[i].name:'Light')+': '+(v?'ON':'off'),null)).join('');
-    $('pills').innerHTML=pill(s.sim?'Simulated':s.bleConnected?'HR source: '+(s.watch||'connected'):'HR source: searching…',s.sim||s.bleConnected)+
+    $('pills').innerHTML=pill(s.demo&&s.demo.on?'Demo sweep':s.sim?'Simulated':s.bleConnected?'HR source: '+(s.watch||'connected'):'HR source: searching…',s.sim||s.bleConnected||(s.demo&&s.demo.on))+
       pill(s.signal?(s.zone==0?'Rest':'Zone '+s.zone):'No signal',s.signal)+
       pill(!s.hueConfigured?'Hue: not paired':s.hueOk?'Hue OK':'Hue: '+(s.hueError||'waiting'),s.hueConfigured?s.hueOk:false)+
       sw+pill(s.ap?'Setup AP '+s.ip:s.ip,null);

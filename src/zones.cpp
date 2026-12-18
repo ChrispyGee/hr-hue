@@ -47,3 +47,14 @@ bool PlugTracker::update(int bpm, uint32_t nowMs) {
   }
   return state_;
 }
+
+void sanitizeZonePct(float pct[5]) {
+  float prev = 10.0f;
+  for (int i = 0; i < 5; i++) {
+    float v = pct[i];
+    if (!(v >= prev)) v = prev;  // also catches NaN
+    if (v > 100.0f) v = 100.0f;
+    pct[i] = v;
+    prev = v;
+  }
+}

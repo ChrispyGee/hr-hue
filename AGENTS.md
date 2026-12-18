@@ -11,7 +11,7 @@ maps it to zones, and drives Philips Hue lights through the bridge's local v2 HT
 ## Commands
 
 ```bash
-pio test -e native                  # host unit tests (zones, patterns); no hardware needed
+pio test -e native                  # host unit tests (zones, patterns, demo); no hardware needed
 node tools/test_ui_patterns.js      # UI pattern preview must match the firmware's C++ patterns
 pio run -e esp32-s3-n16r8           # build the firmware
 python3 tools/mock_server.py 8080   # run the real UI against fake data at http://localhost:8080
@@ -31,7 +31,7 @@ Flashing and updating (details in [docs/hardware.md](docs/hardware.md) and [docs
 
 | Path | Notes |
 |---|---|
-| `src/zones.*`, `src/patterns.*` | Pure C++ with no Arduino dependency. Unit-tested on the host. Keep them that way. |
+| `src/zones.*`, `src/patterns.*`, `src/demo.*` | Pure C++ with no Arduino dependency. Unit-tested on the host. Keep them that way. |
 | `src/hr_ble.*` | NimBLE-Arduino 2.x client task. |
 | `src/hue.*` | Hue v2 client with a background worker, change detection and rate limiting. |
 | `src/config.*` | Settings and JSON, stored in LittleFS. |
@@ -54,6 +54,9 @@ Flashing and updating (details in [docs/hardware.md](docs/hardware.md) and [docs
   `totalSize` after the handler call, so the first chunk has `totalSize == 0`.
 - **Secrets never leave the board.** The config endpoint reports `passSet` and `keySet` flags, never the Wi-Fi password,
   UI password or Hue application key. An empty secret in a POST keeps the stored value.
+- **The demo sweep is pure logic.** `src/demo.cpp` (host-tested in `test/test_demo`) only produces a bpm; `main.cpp` feeds
+  it through the normal zone and on/off trackers. Do not add a separate path that sets lights directly. `tools/mock_server.py`
+  mirrors the sweep and must be kept in step.
 - **The UI and the firmware must agree on patterns.** If you change `src/patterns.cpp`, update the JavaScript in
   `src/index_html.h` and run `node tools/test_ui_patterns.js`.
 - **GPIO 35, 36 and 37 are reserved** on the N16R8 module (octal PSRAM and flash).
@@ -73,7 +76,7 @@ Flashing and updating (details in [docs/hardware.md](docs/hardware.md) and [docs
 
 ## Conventions
 
-- Keep changes small and tested. Add host tests for logic in `zones` and `patterns`. Hardware-facing code (BLE, Hue,
+- Keep changes small and tested. Add host tests for logic in `zones`, `patterns` and `demo`. Hardware-facing code (BLE, Hue,
   web) has no host tests, so say what you verified on a real board and what you did not.
 - Update the docs in the same change: `README.md`, `docs/configuration.md` for settings, `docs/api.md` for endpoints,
   `docs/troubleshooting.md` for new failure modes.

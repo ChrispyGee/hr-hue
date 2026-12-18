@@ -45,6 +45,12 @@ static void handleStatus() {
   JsonArray oo = d["outOn"].to<JsonArray>();
   for (int i = 0; i < g_cfg.nOutputs; i++) oo.add(g_live.outOn[i]);
   d["sim"] = g_live.simEnabled;
+  JsonObject dm = d["demo"].to<JsonObject>();
+  dm["on"] = g_live.demoOn;
+  dm["step"] = g_live.demoStep;
+  dm["steps"] = g_live.demoSteps;
+  dm["elapsed"] = g_live.demoElapsedMs / 1000;
+  dm["total"] = g_live.demoTotalMs / 1000;
   d["fw"] = FW_BUILD;
   d["bleConnected"] = hrBleConnected();
   d["watch"] = hrBleDeviceName();
@@ -143,7 +149,22 @@ static void handleTest() {
   g_live.testPlug = d["plug"] | -1;
   int sec = d["seconds"] | 15;
   g_live.testUntil = (g_live.testZone == -2 && g_live.testPlug == -1) ? 0 : millis() + sec * 1000UL;
+  if (g_live.testUntil) g_live.demoCmd = 2;  // a manual test takes over from a running demo
   sendMsg(true, "Test active");
+}
+
+static void handleDemo() {
+  if (!auth()) return;
+  JsonDocument d;
+  if (!body(d)) return sendMsg(false, "Invalid JSON", 400);
+  String a = d["action"] | "start";
+  if (a == "stop") {
+    g_live.demoCmd = 2;
+    return sendMsg(true, "Demo stopped");
+  }
+  g_live.demoHoldSec = d["hold"] | 8;
+  g_live.demoCmd = 1;
+  sendMsg(true, "Demo started");
 }
 
 static void handleSim() {
@@ -220,6 +241,7 @@ void webBegin() {
   server.on("/api/hue/lights", HTTP_GET, handleHueLights);
   server.on("/api/test", HTTP_POST, handleTest);
   server.on("/api/sim", HTTP_POST, handleSim);
+  server.on("/api/demo", HTTP_POST, handleDemo);
   server.on("/api/reboot", HTTP_POST, handleReboot);
   server.on("/api/update", HTTP_POST, handleUpdateDone, handleUpdateUpload);
   server.onNotFound([] { server.send(404, "text/plain", "Not found"); });

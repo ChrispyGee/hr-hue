@@ -92,6 +92,23 @@ void test_plug_no_flap_inside_band() {
   TEST_ASSERT_FALSE(p.update(140, 100));
 }
 
+void test_sanitize_zone_pct() {
+  float good[5] = {50, 60, 70, 80, 90};
+  sanitizeZonePct(good);
+  TEST_ASSERT_EQUAL_FLOAT(50, good[0]);
+  TEST_ASSERT_EQUAL_FLOAT(90, good[4]);
+  float bpm[5] = {100, 120, 130, 140, 150};  // bpm typed into the percent fields
+  sanitizeZonePct(bpm);
+  for (int i = 0; i < 5; i++) TEST_ASSERT_EQUAL_FLOAT(100, bpm[i]);
+  float low[5] = {0, -5, 60, 55, 70};
+  sanitizeZonePct(low);
+  TEST_ASSERT_EQUAL_FLOAT(10, low[0]);
+  TEST_ASSERT_EQUAL_FLOAT(10, low[1]);
+  TEST_ASSERT_EQUAL_FLOAT(60, low[2]);
+  TEST_ASSERT_EQUAL_FLOAT(60, low[3]);
+  TEST_ASSERT_EQUAL_FLOAT(70, low[4]);
+}
+
 int main() {
   UNITY_BEGIN();
   RUN_TEST(test_thresholds);
@@ -104,5 +121,6 @@ int main() {
   RUN_TEST(test_reset_returns_to_rest);
   RUN_TEST(test_custom_max_hr_moves_thresholds);
   RUN_TEST(test_plug_no_flap_inside_band);
+  RUN_TEST(test_sanitize_zone_pct);
   return UNITY_END();
 }

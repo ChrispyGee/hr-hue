@@ -11,6 +11,10 @@ struct ZoneParams {
   uint32_t dwellMs = 4000;               // a change must hold this long to commit
 };
 
+// Keep zone lower bounds (percent of max HR) sane: each within 10..100 and never below the one before it.
+// Guards against bpm values typed into the percent fields.
+void sanitizeZonePct(float pct[5]);
+
 class ZoneTracker {
  public:
   void configure(const ZoneParams& p) { p_ = p; }

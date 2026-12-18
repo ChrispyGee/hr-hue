@@ -53,3 +53,9 @@ Mac with `dns-sd -B _hue._tcp local.` followed by `dns-sd -L "<name>" _hue._tcp 
   firmware keeps working. Try again.
 - Use the application image (`firmware.bin`), not the factory image. The board rejects the factory image.
 - A build that crashes at start cannot be fixed over Wi-Fi (there is no automatic rollback). Flash by cable.
+
+## Lights stay on the "rest" colour during exercise
+
+Check *Zone lower bounds* under *Zones & colours*. They are percentages of max HR (50, 60, 70, 80, 90 by default),
+not bpm. If you typed bpm values such as 100 or 150, zone 1 starts at an impossible heart rate. The page shows the bpm
+each bound works out to underneath its box.

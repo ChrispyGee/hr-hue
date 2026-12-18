@@ -8,7 +8,7 @@ Everything is set in the web UI and stored as JSON in `/config.json` on the boar
 | Setting | Meaning |
 |---|---|
 | Max HR | Your maximum heart rate in bpm. |
-| Zone lower bounds | Percent of max HR where zones 1-5 begin (default 50, 60, 70, 80, 90). Below zone 1 is *rest*. |
+| Zone lower bounds | Percent of max HR where zones 1-5 begin (default 50, 60, 70, 80, 90). Below zone 1 is *rest*. These are **percentages, not bpm**: the page shows the bpm each one works out to, and the firmware keeps them between 10 and 100 and never below the previous zone. |
 | Step-down margin | Heart rate must fall this many bpm below a boundary before dropping a zone. |
 | Hold before change | A new zone must persist this long before lights change. `0` = immediate. |
 | Signal timeout | No reading for this long counts as "no signal". |
@@ -45,6 +45,17 @@ on. The board reads each light's state from the bridge every few seconds and nev
 If you switch one on, it picks up the current zone within a few seconds. A zone with brightness 0 switches the light off
 if it is on, and nothing switches it back on afterwards. Only *On / off* lights are switched on by the board, since that
 is their job. The **Test** buttons follow the same rule, so a strip that is off will not light up for a test.
+
+## Demo sweep
+
+**Run demo** (under *Test*) plays a scripted heart rate through the real zone and on/off logic: rest, zones 1 to 5, then
+back down through 4, 3, 2 and 1 to rest. Each step sits in the middle of its zone and is held long enough for your
+*Hold before change* timers to commit, with a short ramp between steps. The sweep uses the **max HR, zone bounds,
+hold and on/off thresholds you have set**, so it shows exactly what a workout would do, including the plug switching
+on and off at its own thresholds. Choose *Quick*, *Normal* or *Slow*; the hold is raised if your timers need more.
+A progress bar shows the step, and **Stop demo** ends it early. Pressing a Test button also stops it. When it
+finishes (or is stopped) the board returns to the real heart rate, or the no-signal behaviour if there is none.
+The demo overrides the watch and *Simulate heart rate* while it runs. Lights that are off stay off.
 
 ## Hue transition
 

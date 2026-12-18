@@ -1,6 +1,7 @@
 #include "config.h"
 #include <LittleFS.h>
 #include "patterns.h"
+#include "zones.h"
 
 Config g_cfg;
 
@@ -130,6 +131,7 @@ void configFromJson(Config& c, JsonVariantConst d) {
   JsonArrayConst pc = hr["pct"];
   if (pc.size() == 5) {
     for (int i = 0; i < 5; i++) c.pct[i] = pc[i].as<float>();
+    sanitizeZonePct(c.pct);
   }
   if (!hr["hyst"].isNull()) c.hyst = constrain((int)hr["hyst"], 0, 20);
   if (!hr["dwellSec"].isNull()) c.dwellSec = constrain((int)hr["dwellSec"], 0, 60);

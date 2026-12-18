@@ -104,7 +104,9 @@ Details in [docs/hardware.md](docs/hardware.md). Problems of any kind: [docs/tro
    press the round link button on the bridge, then press *Pair* within 30 seconds. Press *Load lights from bridge*.
 6. **Lights:** add each light and choose its behaviour. Adjust zone colours and patterns. Colour, gradient and
    brightness lights are only changed while they are switched on; only *On / off* lights are switched on by the board.
-7. Use *Test* and *Simulate heart rate* to check everything without exercising. Press *Save settings*.
+7. Press *Run demo* under *Test* to watch the whole setup react: the heart rate climbs from rest through every zone and
+   back down, so you see each colour, pattern and plug switch without exercising. *Simulate heart rate* sets a fixed
+   value instead. Press *Save settings*.
 
 Set a UI password under *Wi-Fi & access* (user name `admin`) if anyone else shares your network.
 
@@ -151,6 +153,7 @@ Layout:
 |---|---|
 | `src/zones.*` | Zone and on/off tracking with hysteresis and hold time (pure C++, unit-tested) |
 | `src/patterns.*` | Gradient patterns: gradient, solid, bands, mirror, reverse, level bar (pure C++, unit-tested) |
+| `src/demo.*` | Demo sweep: the scripted heart rate for *Run demo* (pure C++, unit-tested) |
 | `src/hr_ble.*` | NimBLE client for the Heart Rate Service |
 | `src/hue.*` | Hue v2 HTTPS client; background task, change detection, rate limiting |
 | `src/config.*` | Settings and JSON (de)serialisation, stored in LittleFS |
@@ -169,7 +172,7 @@ CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs the host tests an
 ## Known limitations
 
 - **Long sessions are untested.** The board has been run on real hardware with a real watch, and the lights and plug
-  have been exercised with the Test and Simulate tools. A full workout, with heart rate crossing every zone, a long
+  have been exercised with the Test, Demo and Simulate tools. A full workout, with heart rate crossing every zone, a long
   session and watch dropouts, has not been tried yet.
 - **Only one heart-rate source has been tried:** the Garmin fenix 9 Pro. Other watches and straps use the same standard
   profile but are untested.

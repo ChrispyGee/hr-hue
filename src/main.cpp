@@ -10,13 +10,17 @@
 #include "patterns.h"
 #include "web.h"
 #include "zones.h"
+#include "demo.h"
 
 Live g_live;
 static ZoneTracker zoneTracker;
+static ZoneParams zoneParams;
+static DemoPlan demoPlan;
+static uint32_t demoStartMs = 0;
 static PlugTracker onoff[kMaxOutputs];
 
 void applyConfig() {
-  ZoneParams p;
+  ZoneParams& p = zoneParams;
   p.maxHr = g_cfg.maxHr;
   for (int i = 0; i < 5; i++) p.pct[i] = g_cfg.pct[i];
   p.hystBpm = g_cfg.hyst;
@@ -135,9 +139,44 @@ void loop() {
   if (now - lastTick < 200) { delay(5); return; }
   lastTick = now;
 
+  // Demo sweep: start or stop on request, then override the heart rate while it runs.
+  if (g_live.demoCmd == 1) {
+    // Hold long enough for every dwell timer to commit, so each zone and each plug change shows.
+    uint32_t dwell = zoneParams.dwellMs;
+    for (int i = 0; i < g_cfg.nOutputs; i++)
+      if (g_cfg.outputs[i].mode == OUT_ONOFF && g_cfg.outputs[i].dwellSec * 1000UL > dwell) dwell = g_cfg.outputs[i].dwellSec * 1000UL;
+    uint32_t hold = (uint32_t)constrain((int)g_live.demoHoldSec, 3, 60) * 1000UL;
+    if (hold < dwell + 2000) hold = dwell + 2000;
+    demoBuild(zoneParams, hold, 3000, demoPlan);
+    demoStartMs = now;
+    g_live.demoSteps = demoPlan.n;
+    g_live.demoTotalMs = demoDurationMs(demoPlan);
+    g_live.demoOn = true;
+    g_live.testUntil = 0;
+    zoneTracker.reset();
+    for (auto& t : onoff) t.reset(false);
+  } else if (g_live.demoCmd == 2 && g_live.demoOn) {
+    g_live.demoOn = false;
+    zoneTracker.reset();
+    for (auto& t : onoff) t.reset(false);
+  }
+  g_live.demoCmd = 0;
+  int demoBpm = 0, demoStep = 0;
+  if (g_live.demoOn) {
+    if (demoAt(demoPlan, now - demoStartMs, demoBpm, demoStep)) {
+      g_live.demoStep = demoStep;
+      g_live.demoElapsedMs = now - demoStartMs;
+    } else {
+      g_live.demoOn = false;  // finished: hand back to the real heart rate
+    }
+  }
+
   int bpm;
   bool signal;
-  if (g_live.simEnabled) {
+  if (g_live.demoOn) {
+    bpm = demoBpm;
+    signal = true;
+  } else if (g_live.simEnabled) {
     bpm = g_live.simBpm;
     signal = true;
   } else {
