@@ -153,6 +153,11 @@ static void worker(void*) {
         g_ok = false;
         g_err = "Cannot read light state from bridge";
         xSemaphoreGive(g_mu);
+      } else {  // the bridge answered: that counts as OK even when every light is off and nothing is sent
+        xSemaphoreTake(g_mu, portMAX_DELAY);
+        g_ok = true;
+        g_err = "";
+        xSemaphoreGive(g_mu);
       }
     } else if (!needStates) {
       for (int i = 0; i < kHueMaxCmds; i++) on[i] = -1;

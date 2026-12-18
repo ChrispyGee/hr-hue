@@ -46,7 +46,7 @@ class H(BaseHTTPRequestHandler):
         elif p == "/api/status":
             bpm = sim["bpm"] if sim["enabled"] else int(128 + 25 * __import__("math").sin(time.time() / 6) + random.randint(-2, 2))
             self.send({"bpm": bpm, "signal": True, "zone": zone(bpm), "outOn": [-1, -1, int(bpm >= 150)], "sim": sim["enabled"],
-                       "bleConnected": True, "watch": "fenix 8 Pro", "wifi": True, "ip": "192.168.1.77", "ap": False,
+                       "bleConnected": True, "watch": "fenix 8 Pro", "fw": "2026-12-17 23:36:08", "wifi": True, "ip": "192.168.1.77", "ap": False,
                        "hueConfigured": True, "hueOk": True, "hueError": ""})
         elif p == "/api/config": self.send(cfg)
         elif p == "/api/devices": self.send([{"name": "fenix 8 Pro", "addr": "c4:11:22:33:44:55", "rssi": -52},

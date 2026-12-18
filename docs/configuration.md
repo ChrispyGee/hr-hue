@@ -52,8 +52,9 @@ Colour transition time in milliseconds sent with each command (0-10000). Default
 
 ## Watch selection
 
-Pick the watch from the scan list, or enter a name fragment (for example `fenix`). With neither set the
-first heart-rate device seen is used, which may be a neighbour's strap.
+Pick the watch or strap from the scan list, or enter a name fragment (for example `fenix`, `H10` or `TICKR`). With neither
+set the first heart-rate device seen is used, which may be a neighbour's strap. Any BLE device offering the standard
+Heart Rate Service is listed, not only watches.
 
 ## Config file reference
 

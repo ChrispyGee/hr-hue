@@ -58,13 +58,16 @@ avoids the problem.
 ## ANT+
 
 ANT+ needs either an nRF52 running Nordic's ANT stack (no Wi-Fi) or a USB ANT+ stick on a Pi
-or PC. It is not supported here. Garmin watches and most straps also broadcast over BLE, which is used instead.
+or PC. It is not supported here. Garmin and Polar watches and most straps also broadcast over BLE, which is used instead.
+Any BLE heart-rate source that offers the standard Heart Rate Service works, not only Garmin; see the README for examples.
+A device that only speaks ANT+ cannot be used.
 
 ## Philips Hue
 
 - Hue Bridge v2 (square) or Bridge Pro. The v1 bridge has no v2 API.
 - Gradient lightstrips accept 2-5 colour points (`points_capable` is reported by the bridge).
-- Plugs, white-only and colour bulbs are all supported; the UI only offers modes a light supports.
+- Plugs, white-only and colour bulbs are all supported; the UI only offers modes a light supports. A smart plug appears as a `light` resource and switches on and off as expected (tested).
+- Colour, gradient and brightness lights are only changed while they are on. The board never switches them on.
 
 ## Enclosure (3D printed)
 

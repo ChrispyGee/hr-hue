@@ -40,12 +40,12 @@ small{color:var(--mut)}
 </section>
 
 <section>
-  <h2>Watch</h2>
-  <small>On the watch enable broadcast heart rate (Settings → Sensors &amp; Accessories → Wrist Heart Rate).</small>
+  <h2>Heart-rate source</h2>
+  <small>Any Bluetooth LE watch or chest strap. Chest straps just need to be worn. On a Garmin watch enable broadcast heart rate (Settings → Sensors &amp; Accessories → Wrist Heart Rate).</small>
   <div id="devs" style="margin:8px 0"></div>
   <div class="row">
-    <div><label>Selected watch address</label><input type="text" id="watchAddr" placeholder="blank = first heart-rate device seen"></div>
-    <div><label>…or name contains</label><input type="text" id="watchName" placeholder="e.g. fenix"></div>
+    <div><label>Selected device address</label><input type="text" id="watchAddr" placeholder="blank = first heart-rate device seen"></div>
+    <div><label>…or name contains</label><input type="text" id="watchName" placeholder="e.g. fenix, H10, TICKR"></div>
     <button class="sec" onclick="rescan()">Rescan</button>
   </div>
 </section>
@@ -272,7 +272,7 @@ async function poll(){
     $('bpm').textContent=s.signal?s.bpm:'--';
     if(s.fw)$('fwVer').textContent=s.fw;
     const sw=(s.outOn||[]).map((v,i)=>v<0?'':pill((cfg.outputs[i]?cfg.outputs[i].name:'Light')+': '+(v?'ON':'off'),null)).join('');
-    $('pills').innerHTML=pill(s.sim?'Simulated':s.bleConnected?'Watch: '+(s.watch||'connected'):'Watch: searching…',s.sim||s.bleConnected)+
+    $('pills').innerHTML=pill(s.sim?'Simulated':s.bleConnected?'HR source: '+(s.watch||'connected'):'HR source: searching…',s.sim||s.bleConnected)+
       pill(s.signal?(s.zone==0?'Rest':'Zone '+s.zone):'No signal',s.signal)+
       pill(!s.hueConfigured?'Hue: not paired':s.hueOk?'Hue OK':'Hue: '+(s.hueError||'waiting'),s.hueConfigured?s.hueOk:false)+
       sw+pill(s.ap?'Setup AP '+s.ip:s.ip,null);
