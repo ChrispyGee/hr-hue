@@ -69,6 +69,35 @@ A device that only speaks ANT+ cannot be used.
 - Plugs, white-only and colour bulbs are all supported; the UI only offers modes a light supports. A smart plug appears as a `light` resource and switches on and off as expected (tested).
 - Colour, gradient and brightness lights are only changed while they are on. The board never switches them on.
 
+## Shopping list
+
+What you need to build one. Prices change and vary by country, so none are listed here.
+
+**Required**
+
+| Part | Notes |
+|---|---|
+| ESP32-S3-DevKitC-1, **N16R8** | The tested board is a clone sold as "ESP32 S3 DevKitC 1 N16R8" with two USB-C ports. Buy the version with 16 MB flash and 8 MB PSRAM. Check the listing says Bluetooth LE. Header pins can be soldered or left off (see the enclosure notes). The flash chip on some clones needs the patched bootloader described under *Flashing*. |
+| USB-C data cable | It must carry data. Charge-only cables cannot flash the board. |
+| USB power supply, 5 V, 1 A or more | Any phone charger. The board runs from either USB-C port. |
+| Philips Hue Bridge (square v2 or Bridge Pro) | Required. The board uses the bridge's local API. Hue Bluetooth bulbs used without a bridge are not supported. The older round v1 bridge has no v2 API. |
+| At least one Hue light | A gradient lightstrip, a colour bulb, a white dimmable bulb, or a smart plug (see below). |
+| A BLE heart-rate source | A watch with a heart-rate broadcast mode, or a chest strap. See *Heart-rate sources* in the README for examples. |
+| Wi-Fi (2.4 GHz) | The ESP32-S3 does not use 5 GHz. The board and bridge need to reach each other. |
+
+**Optional**
+
+| Part | Notes |
+|---|---|
+| Hue smart plug | Lets the board switch an ordinary mains appliance, for example a gym fan, on above a heart rate and off below it. Check the plug's power rating against the appliance. |
+| Hue gradient lightstrip | The most striking display: the zone colours spread along the strip with a choice of patterns. |
+| Further colour or dimmable bulbs | Up to six lights in total. |
+| 3D-printed case | See *Enclosure* below. A few grams of PLA or PETG. |
+| Soldering iron and header pins | Only if the board arrives without headers and you want to use the pins. Not needed for this project. |
+| Spare ESP32-S3 board | Cheap insurance, since the board is also the only way to recover from a bad update. |
+
+Not needed: any sensor wiring, resistors or breadboard. The board only needs power and Wi-Fi.
+
 ## Enclosure (3D printed)
 
 Nothing here has been printed or tested yet. The links below are listings I found by search and have not

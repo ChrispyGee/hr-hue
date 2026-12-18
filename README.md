@@ -15,6 +15,13 @@ Everything is configured from a web page served by the board itself.
 > logic has host-side unit tests and CI builds the firmware. Only the fenix has been tried as a heart-rate source
 > (see [Heart-rate sources](#heart-rate-sources)).
 
+## What you could use it for
+
+Training is the obvious one: cycling, rowing, treadmill running and interval sessions, with zone colours on a lightstrip
+and a fan that switches on as you warm up. It also suits breathing and relaxation, gaming and streaming. A more cautious
+idea is ambient awareness for a relative who lives alone. This is not a medical device and cannot send alerts today.
+See [docs/use-cases.md](docs/use-cases.md) for ideas, what the firmware can and cannot do for each, and the limits.
+
 ## The web page
 
 The board serves its own page: a live heart-rate readout, the heart-rate source, the Hue Bridge, per-light
@@ -53,7 +60,7 @@ BLE heart-rate source --BLE HR broadcast--> ESP32-S3 --HTTPS (Hue v2 API, LAN)--
 | Optional OLED | Not supported by the firmware yet. |
 
 ANT+ is not supported. Most watches and straps that offer ANT+ also broadcast over BLE.
-Details and buying notes: [docs/hardware.md](docs/hardware.md).
+Details and buying notes: [docs/hardware.md](docs/hardware.md), including a [shopping list](docs/hardware.md#shopping-list).
 
 ## Quick start
 
@@ -148,7 +155,7 @@ Layout:
 | `dist/` | `flash.sh` to write the image over USB; the built `.bin` files go here and are not committed |
 | `test/` | Unity tests run by `pio test -e native` |
 | `tools/` | Mock device server and UI/firmware pattern check |
-| `docs/` | Hardware and flashing, configuration reference, HTTP API, firmware updates, troubleshooting |
+| `docs/` | Hardware, shopping list and flashing, configuration reference, HTTP API, firmware updates, troubleshooting, use cases |
 
 CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs the host tests and builds the firmware.
 
