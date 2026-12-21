@@ -11,8 +11,9 @@ Everything is configured from a web page served by the board itself.
 
 > **Status:** running on real hardware. Tested with an ESP32-S3-DevKitC-1 N16R8 clone, a Garmin
 > fenix 9 Pro and a Hue Bridge Pro: the watch pairs over BLE, the board pairs with the bridge, two
-> gradient strips and a smart plug respond, and the board updates itself over Wi-Fi. The zone and pattern
-> logic has host-side unit tests and CI builds the firmware. Only the fenix has been tried as a heart-rate source
+> gradient strips and a smart plug respond, and the board updates itself over Wi-Fi. The demo sweep (rest up through
+> zones 1 to 5 and back down) has been run on the real lights and plug. The zone and pattern logic has host-side
+> unit tests and CI builds the firmware. Only the fenix has been tried as a heart-rate source
 > (see [Heart-rate sources](#heart-rate-sources)).
 
 ## What you could use it for
@@ -37,6 +38,11 @@ behaviour, zone colours, tests and Wi-Fi settings.
 ![Live heart rate and the heart-rate source picker](docs/img/ui-live-and-source.png)
 
 ![Per-light behaviour and zone colours](docs/img/ui-lights-and-zones.png)
+
+The *Test* section has a **Run demo** button that sweeps the heart rate up through every zone and back down, so you
+can see each colour, pattern and plug change without exercising:
+
+![Zone bounds and the demo sweep running](docs/img/ui-zones-and-demo.png)
 
 [Full page](docs/img/ui-overview.png). These screenshots come from the mock device (`tools/mock_server.py`) with fake
 data. Regenerate them with `tools/screenshots.sh`.
@@ -172,8 +178,8 @@ CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs the host tests an
 ## Known limitations
 
 - **Long sessions are untested.** The board has been run on real hardware with a real watch, and the lights and plug
-  have been exercised with the Test, Demo and Simulate tools. A full workout, with heart rate crossing every zone, a long
-  session and watch dropouts, has not been tried yet.
+  have been exercised with the Test, Demo and Simulate tools, and the demo sweep has been watched on the real strip and
+  plug. A real workout, a long session and watch dropouts have not been tried yet.
 - **Only one heart-rate source has been tried:** the Garmin fenix 9 Pro. Other watches and straps use the same standard
   profile but are untested.
 - **Garmin watches need their broadcast toggled** after the board restarts, if the old connection is still open on the watch.
