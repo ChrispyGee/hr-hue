@@ -59,6 +59,7 @@ static void handleStatus() {
   d["ap"] = WiFi.status() != WL_CONNECTED;
   HueStatus h = hueStatus();
   d["hueConfigured"] = h.configured;
+  d["hueIp"] = g_cfg.hueIp;
   d["hueOk"] = h.ok;
   d["hueError"] = h.lastError;
   JsonArray th = d["thresholds"].to<JsonArray>();
@@ -244,6 +245,7 @@ void webBegin() {
   server.on("/api/demo", HTTP_POST, handleDemo);
   server.on("/api/reboot", HTTP_POST, handleReboot);
   server.on("/api/update", HTTP_POST, handleUpdateDone, handleUpdateUpload);
+  server.on("/favicon.ico", HTTP_GET, [] { server.send(204); });  // the page supplies its own icon
   server.onNotFound([] { server.send(404, "text/plain", "Not found"); });
   server.begin();
 }

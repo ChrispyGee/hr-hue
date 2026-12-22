@@ -8,7 +8,7 @@ in a POST keep the stored value.
 | Method | Path | Body | Returns |
 |---|---|---|---|
 | GET | `/` | | The web UI |
-| GET | `/api/status` | | Live state: `bpm`, `signal`, `zone`, `outOn[]`, `sim`, `bleConnected`, `watch`, `wifi`, `ip`, `ap`, `hueConfigured`, `hueOk`, `hueError`, `thresholds[]`, `fw` (build stamp of the running firmware), `demo` (`on`, `step`, `steps`, `elapsed`, `total`; seconds) |
+| GET | `/api/status` | | Live state: `bpm`, `signal`, `zone`, `outOn[]`, `sim`, `bleConnected`, `watch`, `wifi`, `ip`, `ap`, `hueConfigured`, `hueIp`, `hueOk`, `hueError` (the board checks the bridge about every 10 s, so `hueOk` is true only while it answers), `thresholds[]`, `fw` (build stamp of the running firmware), `demo` (`on`, `step`, `steps`, `elapsed`, `total`; seconds) |
 | GET | `/api/config` | | Current config (see [configuration.md](configuration.md)) |
 | POST | `/api/config` | Config JSON (partial is fine) | `{ok, message}`; saves and applies immediately |
 | GET | `/api/devices` | | Heart-rate devices seen by the last scan: `[{name, addr, rssi}]` |

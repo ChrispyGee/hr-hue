@@ -59,3 +59,18 @@ Mac with `dns-sd -B _hue._tcp local.` followed by `dns-sd -L "<name>" _hue._tcp 
 Check *Zone lower bounds* under *Zones & colours*. They are percentages of max HR (50, 60, 70, 80, 90 by default),
 not bpm. If you typed bpm values such as 100 or 150, zone 1 starts at an impossible heart rate. The page shows the bpm
 each bound works out to underneath its box.
+
+## What the status lines mean
+
+The *Heart-rate source* and *Hue Bridge* sections each start with a status line:
+
+| Line | Meaning |
+| --- | --- |
+| Heart rate: **✓ Connected to ... · 78 bpm** | Connected and receiving data |
+| Heart rate: **Connected ..., no heart-rate data** | Connected, but nothing is arriving: wear the strap, or check the watch's broadcast |
+| Heart rate: **Detected ... connecting…** | Seen over Bluetooth and being connected to |
+| Heart rate: **Not found** | Devices are visible but none matches the selected address or name |
+| Heart rate: **Searching…** | Nothing seen yet. On a Garmin watch, toggle *Broadcast Heart Rate* off and on |
+| Bridge: **✓ Paired · bridge active at ...** | The board checked the bridge in the last 10 s and it answered |
+| Bridge: **Paired · bridge not responding** | The key is saved but the bridge did not answer; the reason follows |
+| Bridge: **Not paired** | No key saved: enter the bridge address and pair |

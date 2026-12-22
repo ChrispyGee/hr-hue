@@ -67,7 +67,7 @@ class H(BaseHTTPRequestHandler):
             self.send({"bpm": bpm, "signal": True, "zone": zone(bpm), "outOn": [-1, -1, int(bpm >= 150)], "sim": sim["enabled"],
                        "demo": {"on": bool(ds), "step": ds[1] if ds else 0, "steps": ds[4] if ds else 0, "elapsed": ds[2] if ds else 0, "total": ds[3] if ds else 0},
                        "bleConnected": True, "watch": "fenix 8 Pro", "fw": "2026-12-17 23:36:08", "wifi": True, "ip": "192.168.1.77", "ap": False,
-                       "hueConfigured": True, "hueOk": True, "hueError": ""})
+                       "hueConfigured": True, "hueIp": "192.168.1.50", "hueOk": True, "hueError": ""})
         elif p == "/api/config": self.send(cfg)
         elif p == "/api/devices": self.send([{"name": "fenix 8 Pro", "addr": "c4:11:22:33:44:55", "rssi": -52},
                                               {"name": "HRM-Dual 034512", "addr": "d8:aa:bb:cc:dd:ee", "rssi": -78}])

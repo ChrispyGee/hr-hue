@@ -5,6 +5,8 @@ static const char INDEX_HTML[] PROGMEM = R"HTML(<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>HR Hue</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2314161a'/%3E%3Cpath d='M32 53C12 39 8 29 8 22a12 12 0 0 1 24-3 12 12 0 0 1 24 3c0 7-4 17-24 31z' fill='%23ff4d5e'/%3E%3Cpath d='M11 33h13l5-9 7 16 5-7h12' fill='none' stroke='%23fff' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<meta name="theme-color" content="#14161a">
 <style>
 :root{--bg:#14161a;--card:#1e2127;--fg:#e8eaed;--mut:#9aa0a6;--acc:#4da3ff;--bad:#ff6b6b;--ok:#5bd68a}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px system-ui,sans-serif}
@@ -28,6 +30,13 @@ button.sec{background:#2d3138;color:var(--fg)}
 .grad{height:10px;border-radius:5px;margin-top:6px}
 #msg{position:sticky;bottom:8px;background:#000c;padding:8px 12px;border-radius:8px;display:none}
 small{color:var(--mut)}
+details>summary{cursor:pointer;list-style:none;display:flex;align-items:baseline;gap:8px}
+details>summary::-webkit-details-marker{display:none}
+details>summary::before{content:"▸";color:var(--mut);font-size:15px;transition:transform .15s}
+details[open]>summary::before{transform:rotate(90deg)}
+details>summary h2{margin:0;flex:0 0 auto}
+details>summary small{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+details[open]>summary{margin-bottom:10px}
 </style></head><body><main>
 <h1>HR Hue</h1>
 
@@ -41,6 +50,7 @@ small{color:var(--mut)}
 
 <section>
   <h2>Heart-rate source</h2>
+  <div id="hrState" style="margin-bottom:8px"></div>
   <small>Any Bluetooth LE watch or chest strap. Chest straps just need to be worn. On a Garmin watch enable broadcast heart rate (Settings → Sensors &amp; Accessories → Wrist Heart Rate).</small>
   <div id="devs" style="margin:8px 0"></div>
   <div class="row">
@@ -52,26 +62,30 @@ small{color:var(--mut)}
 
 <section>
   <h2>Hue Bridge</h2>
+  <div id="hueState" style="margin-bottom:8px"></div>
   <div class="row">
     <div><label>Bridge IP</label><input type="text" id="hueIp"></div>
     <button class="sec" onclick="discover()">Find</button>
     <button onclick="pair()">Pair</button>
   </div>
-  <small>Press the round link button on the bridge, then click Pair within 30 s. <span id="keystate"></span></small>
+  <small>To pair (or pair again), press the round link button on the bridge, then click Pair within 30 s.</small>
   <div class="row"><button class="sec" onclick="loadLights()">Load lights from bridge</button></div>
   <label>Colour transition (ms)</label><input type="number" id="transitionMs" min="0" max="10000" step="100">
 </section>
 
 <section>
-  <h2>Lights</h2>
+<details>
+<summary><h2>Lights</h2><small id="lightsSum"></small></summary>
   <small>Choose how each light reacts. Gradient strips show the zone colours as a pattern; colour bulbs show one colour;
   dimmable bulbs change brightness only; any light or plug can simply switch on/off at a BPM.</small>
   <div id="outs"></div>
   <div class="row" style="margin-top:8px"><div><select id="addSel"></select></div><button class="sec" onclick="addOut()">+ Add light</button></div>
+</details>
 </section>
 
 <section>
-  <h2>Zones &amp; colours</h2>
+<details>
+<summary><h2>Zones &amp; colours</h2><small id="zonesSum"></small></summary>
   <div class="row">
     <div><label>Max HR (bpm)</label><input type="number" id="maxHr"></div>
     <div><label>Step-down margin (bpm)</label><input type="number" id="hyst"></div>
@@ -81,6 +95,7 @@ small{color:var(--mut)}
   <label>Zone lower bounds: <b>percent</b> of max HR, not bpm (for example 50 to 90)</label>
   <div class="row" id="pcts"></div>
   <div id="zones"></div>
+</details>
 </section>
 
 <section>
@@ -194,6 +209,7 @@ const opts=(arr,cur)=>arr.map(([v,n])=>`<option value="${v}" ${v==cur?'selected'
 const num=(i,k,lab,min,max,w)=>`<div><label>${lab}</label><input type="number" min="${min}" max="${max}" value="${cfg.outputs[i][k]}" onchange="cfg.outputs[${i}].${k}=+this.value" ${w?`style="width:${w}"`:''}></div>`;
 function renderOuts(){
   const el=$('outs');el.innerHTML='';
+  $('lightsSum').textContent=cfg.outputs.length?cfg.outputs.length+(cfg.outputs.length==1?' light: ':' lights: ')+cfg.outputs.map(o=>o.name).join(', '):'none added yet';
   cfg.outputs.forEach((o,i)=>{
     let f='';
     if(o.mode=='gradient')f=num(i,'points','Gradient points (2–5)',2,5)+`<div><small>Colours and pattern come from each zone below.</small></div>`;
@@ -234,7 +250,7 @@ function pickDev(a){$('watchAddr').value=a;$('watchName').value=''}
 function fill(){
   $('watchAddr').value=cfg.watch.addr;$('watchName').value=cfg.watch.name;
   $('hueIp').value=cfg.hue.ip;$('transitionMs').value=cfg.hue.transitionMs;
-  $('keystate').textContent=cfg.hue.keySet?'✓ Paired.':'Not paired yet.';
+  hueState({hueConfigured:cfg.hue.keySet&&!!cfg.hue.ip,hueIp:cfg.hue.ip,hueOk:null});
   $('maxHr').value=cfg.hr.max;$('hyst').value=cfg.hr.hyst;$('dwellSec').value=cfg.hr.dwellSec;$('timeoutSec').value=cfg.hr.timeoutSec;
   $('pcts').innerHTML='';
   cfg.hr.pct.forEach((v,i)=>{const d=document.createElement('div');
@@ -258,8 +274,31 @@ async function save(){const r=await api('/api/config',collect());msg(r.message);
 async function testZone(){await save();await api('/api/test',{zone:+$('testZone').value,seconds:15});msg('Showing on the lights for 15 s')}
 async function testPlug(v){await api('/api/test',{plug:v,seconds:15});msg('On/off lights '+(v?'on':'off'))}
 let demoOn=false;
+function hueState(s){
+  let t;
+  if(!s.hueConfigured)t=pill('Not paired',false)+' <small>Enter the bridge IP, then pair.</small>';
+  else if(s.hueOk===null)t=pill('✓ Paired',true)+' <small>bridge '+s.hueIp+'</small>';
+  else if(s.hueOk)t=pill('✓ Paired · bridge active at '+s.hueIp,true);
+  else t=pill('Paired · bridge not responding at '+s.hueIp,false)+' <small>'+(s.hueError||'checking…')+'</small>';
+  $('hueState').innerHTML=t;
+}
+function hrState(s,devs){
+  const f=cfg&&cfg.watch?cfg.watch:{addr:'',name:''},nm=(f.name||'').toLowerCase();
+  const match=x=>(f.addr?x.addr.toLowerCase()==f.addr.toLowerCase():true)&&(nm?(x.name||'').toLowerCase().includes(nm):true);
+  const seen=(devs||[]).filter(match);
+  let t;
+  if(s.demo&&s.demo.on)t=pill('Demo sweep running',null)+' <small>The demo replaces the real heart rate while it runs.</small>';
+  else if(s.sim)t=pill('Simulated heart rate',null)+' <small>Untick “Simulate heart rate” under Test to use the real source.</small>';
+  else if(s.bleConnected&&s.signal)t=pill('✓ Connected to '+(s.watch||'heart-rate source')+' · '+s.bpm+' bpm',true);
+  else if(s.bleConnected)t=pill('Connected to '+(s.watch||'heart-rate source')+', no heart-rate data',false)+' <small>Check the strap is worn or the watch is broadcasting.</small>';
+  else if(seen.length){const x=seen[0];t=pill('Detected '+(x.name||x.addr)+' · '+x.rssi+' dBm',null)+' <small>connecting…</small>'}
+  else if((devs||[]).length)t=pill('Not found',false)+' <small>'+devs.length+' other device'+(devs.length>1?'s':'')+' seen, none matching your selection.</small>';
+  else t=pill('Searching…',null)+' <small>No heart-rate devices seen yet. On a Garmin watch, toggle Broadcast Heart Rate off and on.</small>';
+  $('hrState').innerHTML=t;
+}
 function pctInfo(){
   const mx=+$('maxHr').value;let prev=10;
+  $('zonesSum').textContent='max '+mx+' bpm · zones start at '+[0,1,2,3,4].map(i=>Math.round(+$('pct'+i).value*mx/100)).join(', ')+' bpm';
   for(let i=0;i<5;i++){
     const v=+$('pct'+i).value,bad=!(v>=prev&&v<=100);
     $('pctbpm'+i).textContent=bad?'use 10–100 %, rising':'starts at '+Math.round(v*mx/100)+' bpm';
@@ -300,6 +339,7 @@ async function poll(){
     $('bpm').textContent=s.signal?s.bpm:'--';
     if(s.fw)$('fwVer').textContent=s.fw;
     demoShow(s.demo);
+    hueState(s);
     const sw=(s.outOn||[]).map((v,i)=>v<0?'':pill((cfg.outputs[i]?cfg.outputs[i].name:'Light')+': '+(v?'ON':'off'),null)).join('');
     $('pills').innerHTML=pill(s.demo&&s.demo.on?'Demo sweep':s.sim?'Simulated':s.bleConnected?'HR source: '+(s.watch||'connected'):'HR source: searching…',s.sim||s.bleConnected||(s.demo&&s.demo.on))+
       pill(s.signal?(s.zone==0?'Rest':'Zone '+s.zone):'No signal',s.signal)+
@@ -307,10 +347,12 @@ async function poll(){
       sw+pill(s.ap?'Setup AP '+s.ip:s.ip,null);
     if(cfg)$('zonebar').style.background=prev(s.signal?cfg.zones[s.zone]:cfg.noSignal);
     const d=await api('/api/devices');
+    hrState(s,d);
     $('devs').innerHTML=d.length?d.map(x=>`<div><button class="sec" onclick="pickDev('${x.addr}')">Use</button> ${x.name||'(unnamed)'} <small>${x.addr} · ${x.rssi} dBm</small></div>`).join(''):'<small>No heart-rate devices seen yet.</small>';
   }catch(e){}
   setTimeout(poll,1500);
 }
+if(location.hash=='#expand')document.querySelectorAll('details').forEach(d=>d.open=true);
 (async()=>{cfg=await api('/api/config');fill();
   if(cfg.hue.keySet&&cfg.hue.ip){const r=await api('/api/hue/lights');if(Array.isArray(r)){lights=sortLights(r);fillAdd();renderOuts()}}
   poll()})();

@@ -12,6 +12,7 @@ static HueTarget g_target;
 static String g_lastBody[kHueMaxCmds];  // last body sent per light id
 static String g_lastId[kHueMaxCmds];
 static bool g_ok = false;
+static volatile bool g_checkNow = false;  // ask the worker to verify the bridge soon (after a config change)
 static String g_err;
 static uint32_t g_lastSend = 0;
 static uint32_t g_retryAt = 0;
@@ -163,6 +164,23 @@ static void worker(void*) {
       for (int i = 0; i < kHueMaxCmds; i++) on[i] = -1;
     }
 
+    // With nothing to poll (no colour lights, or everything is quiet) the bridge would never be exercised, so the
+    // page could not say whether it is reachable. Check it every 10 s with a tiny request.
+    static uint32_t pingAt = 0;
+    if (!needStates && (g_checkNow || (uint32_t)(now - pingAt) >= 10000)) {
+      g_checkNow = false;
+      pingAt = now;
+      String resp;
+      int code = request("GET", ip, "/clip/v2/resource/bridge", key, "", &resp);
+      xSemaphoreTake(g_mu, portMAX_DELAY);
+      if (code == 200) { g_ok = true; g_err = ""; }
+      else {
+        g_ok = false;
+        g_err = code == 403 ? "Bridge refused the key (pair again)" : code > 0 ? "Bridge answered HTTP " + String(code) : "Bridge not reachable";
+      }
+      xSemaphoreGive(g_mu);
+    }
+
     String err;
     bool sent = false, fail = false;
     for (int i = 0; i < t.count && !fail; i++) {
@@ -204,6 +222,9 @@ void hueConfigure(const String& ip, const String& key, uint16_t transitionMs) {
   g_ip = ip; g_key = key; g_transition = transitionMs;
   for (int i = 0; i < kHueMaxCmds; i++) { g_lastBody[i] = ""; g_lastId[i] = ""; }  // force resend
   g_retryAt = 0;
+  g_ok = false;
+  g_err = "";
+  g_checkNow = true;
   xSemaphoreGive(g_mu);
 }
 
