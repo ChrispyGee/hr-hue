@@ -49,8 +49,8 @@ details[open]>summary{margin-bottom:10px}
 </section>
 
 <section>
-  <h2>Heart-rate source</h2>
-  <div id="hrState" style="margin-bottom:8px"></div>
+<details>
+<summary><h2>Heart-rate source</h2><small id="hrState"></small></summary>
   <small>Any Bluetooth LE watch or chest strap. Chest straps just need to be worn. On a Garmin watch enable broadcast heart rate (Settings → Sensors &amp; Accessories → Wrist Heart Rate).</small>
   <div id="devs" style="margin:8px 0"></div>
   <div class="row">
@@ -58,11 +58,12 @@ details[open]>summary{margin-bottom:10px}
     <div><label>…or name contains</label><input type="text" id="watchName" placeholder="e.g. fenix, H10, TICKR"></div>
     <button class="sec" onclick="rescan()">Rescan</button>
   </div>
+</details>
 </section>
 
 <section>
-  <h2>Hue Bridge</h2>
-  <div id="hueState" style="margin-bottom:8px"></div>
+<details>
+<summary><h2>Hue Bridge</h2><small id="hueState"></small></summary>
   <div class="row">
     <div><label>Bridge IP</label><input type="text" id="hueIp"></div>
     <button class="sec" onclick="discover()">Find</button>
@@ -71,6 +72,7 @@ details[open]>summary{margin-bottom:10px}
   <small>To pair (or pair again), press the round link button on the bridge, then click Pair within 30 s.</small>
   <div class="row"><button class="sec" onclick="loadLights()">Load lights from bridge</button></div>
   <label>Colour transition (ms)</label><input type="number" id="transitionMs" min="0" max="10000" step="100">
+</details>
 </section>
 
 <section>
@@ -99,7 +101,8 @@ details[open]>summary{margin-bottom:10px}
 </section>
 
 <section>
-  <h2>Test</h2>
+<details>
+<summary><h2>Test</h2><small id="testSum">demo sweep, colour and plug tests, simulated heart rate</small></summary>
   <div class="row">
     <div><label>Show colours of</label><select id="testZone"></select></div>
     <button class="sec" onclick="testZone()">Show (15 s)</button>
@@ -117,10 +120,12 @@ details[open]>summary{margin-bottom:10px}
     <div><label><input type="checkbox" id="simOn" onchange="sim()"> Simulate heart rate</label>
       <input type="range" id="simBpm" min="40" max="200" value="120" oninput="sim()"> <span id="simVal">120</span> bpm</div>
   </div>
+</details>
 </section>
 
 <section>
-  <h2>Wi-Fi &amp; access</h2>
+<details>
+<summary><h2>Wi-Fi &amp; access</h2><small id="wifiSum"></small></summary>
   <div class="row">
     <div><label>Wi-Fi network</label><input type="text" id="ssid"></div>
     <div><label>Wi-Fi password</label><input type="password" id="wpass" placeholder="blank = keep"></div>
@@ -129,16 +134,19 @@ details[open]>summary{margin-bottom:10px}
     <div><label>UI password (user: admin)</label><input type="password" id="upass" placeholder="blank = keep / none"></div>
     <button class="sec" onclick="reboot()">Reboot</button>
   </div>
+</details>
 </section>
 
 <section>
-  <h2>Firmware</h2>
+<details>
+<summary><h2>Firmware</h2><small id="fwSum"></small></summary>
   <small>Running: <span id="fwVer">…</span></small>
   <div class="row">
     <div><label>Application image (hr-hue-esp32s3-app.bin)</label><input type="file" id="fwFile" accept=".bin"></div>
     <button class="sec" onclick="fwUpload()">Upload &amp; reboot</button>
   </div>
   <progress id="fwBar" value="0" max="100" style="width:100%;display:none"></progress>
+</details>
 </section>
 
 <button onclick="save()" style="width:100%;padding:12px">Save settings</button>
@@ -313,6 +321,7 @@ async function demoToggle(){
 function demoShow(d){
   demoOn=!!(d&&d.on);
   $('demoBtn').textContent=demoOn?'Stop demo':'Run demo';
+  $('testSum').textContent=demoOn?'demo running · step '+(d.step+1)+' of '+d.steps+' · '+d.elapsed+' of '+d.total+' s':'demo sweep, colour and plug tests, simulated heart rate';
   $('demoInfo').innerHTML=demoOn?`<small>Step ${d.step+1} of ${d.steps} · ${d.elapsed} of ${d.total} s</small><div style="height:6px;background:#2a2f3a;border-radius:3px;margin-top:4px"><div style="height:6px;width:${Math.min(100,100*d.elapsed/Math.max(1,d.total))}%;background:#4da3ff;border-radius:3px"></div></div>`
     :'<small>Climbs through every zone and back down using your real zone and on/off settings.</small>';
 }
@@ -337,8 +346,9 @@ async function poll(){
   try{
     const s=await api('/api/status');
     $('bpm').textContent=s.signal?s.bpm:'--';
-    if(s.version){$('ver').textContent='v'+s.version;$('fwVer').textContent='version '+s.version+(s.git?' ('+s.git+')':'')+' · built '+s.fw}else if(s.fw)$('fwVer').textContent=s.fw;
+    if(s.version){$('ver').textContent='v'+s.version;$('fwSum').textContent='v'+s.version+(s.git?' ('+s.git+')':'');$('fwVer').textContent='version '+s.version+(s.git?' ('+s.git+')':'')+' · built '+s.fw}else if(s.fw)$('fwVer').textContent=s.fw;
     demoShow(s.demo);
+    $('wifiSum').textContent=(s.ap?'setup access point ':'')+s.ip+(cfg&&cfg.wifi&&cfg.wifi.ssid?' · '+cfg.wifi.ssid:'');
     hueState(s);
     const sw=(s.outOn||[]).map((v,i)=>v<0?'':pill((cfg.outputs[i]?cfg.outputs[i].name:'Light')+': '+(v?'ON':'off'),null)).join('');
     $('pills').innerHTML=pill(s.demo&&s.demo.on?'Demo sweep':s.sim?'Simulated':s.bleConnected?'HR source: '+(s.watch||'connected'):'HR source: searching…',s.sim||s.bleConnected||(s.demo&&s.demo.on))+

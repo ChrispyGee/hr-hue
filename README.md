@@ -33,7 +33,8 @@ It drives a Hue Gradient Lightstrip along the skirting board and a fan that is p
 ## The web page
 
 The board serves its own page: a live heart-rate readout, the heart-rate source, the Hue Bridge, per-light
-behaviour, zone colours, tests and Wi-Fi settings.
+behaviour, zone colours, tests and Wi-Fi settings. Sections are collapsed until you open them, and each heading shows a
+live status line.
 
 ![Live heart rate and the heart-rate source picker](docs/img/ui-live-and-source.png)
 

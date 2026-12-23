@@ -62,7 +62,7 @@ each bound works out to underneath its box.
 
 ## What the status lines mean
 
-The *Heart-rate source* and *Hue Bridge* sections each start with a status line:
+The *Heart-rate source* and *Hue Bridge* headings each show a status line beside the title, so you can read it with the section collapsed:
 
 | Line | Meaning |
 | --- | --- |

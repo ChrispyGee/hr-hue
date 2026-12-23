@@ -10,6 +10,11 @@ While the major version is 0, minor releases may change the stored settings form
 
 ## [Unreleased]
 
+### Changed
+- Every section of the page except the live readout is collapsed on load. Each heading shows a live one-line status:
+  the heart-rate source and bridge connection, the lights, the zone thresholds, demo progress, the network and the
+  firmware version.
+
 ## [0.3.0] - 2026-12-23
 
 ### Added
