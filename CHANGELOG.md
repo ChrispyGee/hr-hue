@@ -14,6 +14,7 @@ While the major version is 0, minor releases may change the stored settings form
 - Every section of the page except the live readout is collapsed on load. Each heading shows a live one-line status:
   the heart-rate source and bridge connection, the lights, the zone thresholds, demo progress, the network and the
   firmware version.
+- The status bar labels the board's own address as "This device" and shows the Hue bridge address in the Hue pill.
 
 ## [0.3.0] - 2026-12-23
 

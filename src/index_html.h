@@ -353,8 +353,8 @@ async function poll(){
     const sw=(s.outOn||[]).map((v,i)=>v<0?'':pill((cfg.outputs[i]?cfg.outputs[i].name:'Light')+': '+(v?'ON':'off'),null)).join('');
     $('pills').innerHTML=pill(s.demo&&s.demo.on?'Demo sweep':s.sim?'Simulated':s.bleConnected?'HR source: '+(s.watch||'connected'):'HR source: searching…',s.sim||s.bleConnected||(s.demo&&s.demo.on))+
       pill(s.signal?(s.zone==0?'Rest':'Zone '+s.zone):'No signal',s.signal)+
-      pill(!s.hueConfigured?'Hue: not paired':s.hueOk?'Hue OK':'Hue: '+(s.hueError||'waiting'),s.hueConfigured?s.hueOk:false)+
-      sw+pill(s.ap?'Setup AP '+s.ip:s.ip,null);
+      pill(!s.hueConfigured?'Hue: not paired':s.hueOk?'Hue OK · '+s.hueIp:'Hue '+s.hueIp+': '+(s.hueError||'waiting'),s.hueConfigured?s.hueOk:false)+
+      sw+pill(s.ap?'This device (setup AP) '+s.ip:'This device '+s.ip,null);
     if(cfg)$('zonebar').style.background=prev(s.signal?cfg.zones[s.zone]:cfg.noSignal);
     const d=await api('/api/devices');
     hrState(s,d);
