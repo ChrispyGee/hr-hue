@@ -38,7 +38,7 @@ details>summary h2{margin:0;flex:0 0 auto}
 details>summary small{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 details[open]>summary{margin-bottom:10px}
 </style></head><body><main>
-<h1>HR Hue</h1>
+<h1>HR Hue <small id="ver" style="font-size:13px;font-weight:400"></small></h1>
 
 <section id="live">
   <div class="row" style="align-items:center">
@@ -133,7 +133,7 @@ details[open]>summary{margin-bottom:10px}
 
 <section>
   <h2>Firmware</h2>
-  <small>Running build: <span id="fwVer">…</span></small>
+  <small>Running: <span id="fwVer">…</span></small>
   <div class="row">
     <div><label>Application image (hr-hue-esp32s3-app.bin)</label><input type="file" id="fwFile" accept=".bin"></div>
     <button class="sec" onclick="fwUpload()">Upload &amp; reboot</button>
@@ -337,7 +337,7 @@ async function poll(){
   try{
     const s=await api('/api/status');
     $('bpm').textContent=s.signal?s.bpm:'--';
-    if(s.fw)$('fwVer').textContent=s.fw;
+    if(s.version){$('ver').textContent='v'+s.version;$('fwVer').textContent='version '+s.version+(s.git?' ('+s.git+')':'')+' · built '+s.fw}else if(s.fw)$('fwVer').textContent=s.fw;
     demoShow(s.demo);
     hueState(s);
     const sw=(s.outOn||[]).map((v,i)=>v<0?'':pill((cfg.outputs[i]?cfg.outputs[i].name:'Light')+': '+(v?'ON':'off'),null)).join('');

@@ -52,6 +52,8 @@ static void handleStatus() {
   dm["elapsed"] = g_live.demoElapsedMs / 1000;
   dm["total"] = g_live.demoTotalMs / 1000;
   d["fw"] = FW_BUILD;
+  d["version"] = FW_VERSION;
+  d["git"] = FW_GIT;
   d["bleConnected"] = hrBleConnected();
   d["watch"] = hrBleDeviceName();
   d["wifi"] = WiFi.status() == WL_CONNECTED;

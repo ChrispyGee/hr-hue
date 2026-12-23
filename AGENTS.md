@@ -13,12 +13,13 @@ maps it to zones, and drives Philips Hue lights through the bridge's local v2 HT
 ```bash
 pio test -e native                  # host unit tests (zones, patterns, demo); no hardware needed
 node tools/test_ui_patterns.js      # UI pattern preview must match the firmware's C++ patterns
+python3 tools/check_version.py      # VERSION matches the newest CHANGELOG release
 pio run -e esp32-s3-n16r8           # build the firmware
 python3 tools/mock_server.py 8080   # run the real UI against fake data at http://localhost:8080
 tools/screenshots.sh                # regenerate docs/img/ from the mock device (needs Chrome)
 ```
 
-CI runs the host tests, the pattern check and the firmware build. Run the first three before committing.
+CI runs the host tests, the pattern check, the version check and the firmware build. Run the first four before committing.
 
 Flashing and updating (details in [docs/hardware.md](docs/hardware.md) and [docs/updating.md](docs/updating.md)):
 
@@ -78,6 +79,9 @@ Flashing and updating (details in [docs/hardware.md](docs/hardware.md) and [docs
 
 - Keep changes small and tested. Add host tests for logic in `zones`, `patterns` and `demo`. Hardware-facing code (BLE, Hue,
   web) has no host tests, so say what you verified on a real board and what you did not.
+- **Changelog and version.** Add a line under `## [Unreleased]` in `CHANGELOG.md` for any change a user would notice.
+  Versions follow Semantic Versioning and live only in `VERSION`; releases are described in
+  [docs/releasing.md](docs/releasing.md). Do not bump the version or create tags unless asked.
 - Update the docs in the same change: `README.md`, `docs/configuration.md` for settings, `docs/api.md` for endpoints,
   `docs/troubleshooting.md` for new failure modes.
 - Commit messages: a short imperative summary, then a body explaining why.

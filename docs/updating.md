@@ -8,7 +8,7 @@ Only the **application** is updated this way. The bootloader and the saved setti
 1. Build the application: `pio run -e esp32-s3-n16r8`.
 2. Open the board's web page, scroll to **Firmware**, choose `.pio/build/esp32-s3-n16r8/firmware.bin`
    (or `dist/hr-hue-esp32s3-app.bin`), and press **Upload & reboot**.
-3. The page reloads after about 20 seconds. The Firmware card shows the build date and time of the running image.
+3. The page reloads after about 20 seconds. The Firmware card shows the version, commit and build time of the running image, and the version also appears beside the page title.
 
 Use the application image, not `hr-hue-esp32s3-factory.bin`. The factory image includes the bootloader and is only for
 USB flashing. The board rejects it with an error message and keeps running.

@@ -149,6 +149,7 @@ accept only one connection at a time, so disconnect phone apps from the strap or
 ```bash
 pio test -e native            # C++ unit tests (zones, hysteresis, patterns) on your machine
 node tools/test_ui_patterns.js   # checks the UI's pattern preview matches the firmware
+python3 tools/check_version.py   # VERSION is valid and matches the newest CHANGELOG release
 python3 tools/mock_server.py 8080  # serve the real UI with a fake device at http://localhost:8080
 pio run -e esp32-s3-n16r8     # build the firmware
 ```
@@ -166,14 +167,20 @@ Layout:
 | `src/web.*`, `src/index_html.h` | HTTP API and the single-page web UI |
 | `src/main.cpp` | Wi-Fi setup and the 200 ms control loop |
 | `tools/bootloader/` | Builds a bootloader for clones with the XMC flash chip, and merges the factory image |
-| `tools/build_info.py` | Build stamp shown in the Firmware card |
+| `tools/build_info.py` | Version, commit and build time shown in the page |
+| `VERSION`, `CHANGELOG.md` | Current version and the release history. See [docs/releasing.md](docs/releasing.md) |
 | `tools/screenshots.sh` | Regenerates `docs/img/` from the mock device |
 | `dist/` | `flash.sh` to write the image over USB; the built `.bin` files go here and are not committed |
 | `test/` | Unity tests run by `pio test -e native` |
 | `tools/` | Mock device server and UI/firmware pattern check |
-| `docs/` | Hardware, shopping list and flashing, configuration reference, HTTP API, firmware updates, troubleshooting, use cases |
+| `docs/` | Hardware, shopping list and flashing, configuration reference, HTTP API, firmware updates, troubleshooting, use cases, releasing |
 
 CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs the host tests and builds the firmware.
+
+## Versions
+
+The project follows [Semantic Versioning](https://semver.org/). The current version is in [`VERSION`](VERSION), shown in
+the page, and the history is in the [changelog](CHANGELOG.md).
 
 ## Known limitations
 
