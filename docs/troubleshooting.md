@@ -62,7 +62,7 @@ each bound works out to underneath its box.
 
 ## What the status lines mean
 
-The *Heart-rate source* and *Hue Bridge* headings each show a status line beside the title, so you can read it with the section collapsed:
+The *Heart-rate source* heading shows a status line beside the title, so you can read it with the section collapsed. The bridge status is the *Hue* pill in the bar at the top:
 
 | Line | Meaning |
 | --- | --- |
@@ -71,6 +71,6 @@ The *Heart-rate source* and *Hue Bridge* headings each show a status line beside
 | Heart rate: **Detected ... connecting…** | Seen over Bluetooth and being connected to |
 | Heart rate: **Not found** | Devices are visible but none matches the selected address or name |
 | Heart rate: **Searching…** | Nothing seen yet. On a Garmin watch, toggle *Broadcast Heart Rate* off and on |
-| Bridge: **✓ Paired · bridge active at ...** | The board checked the bridge in the last 10 s and it answered |
-| Bridge: **Paired · bridge not responding** | The key is saved but the bridge did not answer; the reason follows |
-| Bridge: **Not paired** | No key saved: enter the bridge address and pair |
+| Hue pill: **Hue OK · ...** | The board checked the bridge in the last 10 s and it answered |
+| Hue pill: **Hue ...: error** | The key is saved but the bridge did not answer; the reason follows |
+| Hue pill: **Hue: not paired** | No key saved: enter the bridge address and pair |

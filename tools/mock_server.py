@@ -77,6 +77,7 @@ class H(BaseHTTPRequestHandler):
     def do_POST(self):
         b = self.body()
         if self.path == "/api/sim": sim.update(enabled=b.get("enabled", False), bpm=b.get("bpm", 120)); self.send({"ok": True, "message": "OK"})
+        elif self.path == "/api/reboot": self.send({"ok": True, "message": "Rebooting"})
         elif self.path == "/api/demo":
             demo.update(start=None if b.get("action") == "stop" else time.time(), hold=b.get("hold", 8)); self.send({"ok": True, "message": "OK"})
         elif self.path == "/api/config": cfg.update({k: v for k, v in b.items() if k in cfg}); self.send({"ok": True, "message": "Saved."})

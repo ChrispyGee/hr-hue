@@ -15,6 +15,8 @@ While the major version is 0, minor releases may change the stored settings form
   the heart-rate source and bridge connection, the lights, the zone thresholds, demo progress, the network and the
   firmware version.
 - The status bar labels the board's own address as "This device" and shows the Hue bridge address in the Hue pill.
+  The *Hue Bridge* heading no longer repeats the bridge status.
+- A **Restart** button beside *Save settings* (moved from *Wi-Fi & access*), with a confirmation.
 
 ## [0.3.0] - 2026-12-23
 

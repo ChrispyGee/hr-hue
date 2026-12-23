@@ -103,7 +103,7 @@ Details in [docs/hardware.md](docs/hardware.md). Problems of any kind: [docs/tro
 
 1. The board starts an open Wi-Fi network called **HR-Hue-Setup**. Join it and open
    `http://192.168.4.1/`.
-2. Enter your Wi-Fi name and password under *Wi-Fi & access*, save, then press *Reboot*.
+2. Enter your Wi-Fi name and password under *Wi-Fi & access*, save, then press *Restart*.
 3. Open `http://hr-hue.local/` or the IP address in the serial log or your router. mDNS names do not work on every
    network, so the IP address is the reliable way. Reserve that address in your router.
 4. **Watch:** turn on heart-rate broadcast on the watch, press *Rescan*, click *Use* next to it.

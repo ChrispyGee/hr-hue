@@ -63,7 +63,7 @@ details[open]>summary{margin-bottom:10px}
 
 <section>
 <details>
-<summary><h2>Hue Bridge</h2><small id="hueState"></small></summary>
+<summary><h2>Hue Bridge</h2></summary>
   <div class="row">
     <div><label>Bridge IP</label><input type="text" id="hueIp"></div>
     <button class="sec" onclick="discover()">Find</button>
@@ -132,7 +132,6 @@ details[open]>summary{margin-bottom:10px}
   </div>
   <div class="row">
     <div><label>UI password (user: admin)</label><input type="password" id="upass" placeholder="blank = keep / none"></div>
-    <button class="sec" onclick="reboot()">Reboot</button>
   </div>
 </details>
 </section>
@@ -149,7 +148,7 @@ details[open]>summary{margin-bottom:10px}
 </details>
 </section>
 
-<button onclick="save()" style="width:100%;padding:12px">Save settings</button>
+<div class="row"><button onclick="save()" style="flex:1 1 auto;padding:12px">Save settings</button><button class="sec" onclick="reboot()" style="padding:12px">Restart</button></div>
 <div id="msg"></div>
 </main>
 <script>
@@ -258,7 +257,6 @@ function pickDev(a){$('watchAddr').value=a;$('watchName').value=''}
 function fill(){
   $('watchAddr').value=cfg.watch.addr;$('watchName').value=cfg.watch.name;
   $('hueIp').value=cfg.hue.ip;$('transitionMs').value=cfg.hue.transitionMs;
-  hueState({hueConfigured:cfg.hue.keySet&&!!cfg.hue.ip,hueIp:cfg.hue.ip,hueOk:null});
   $('maxHr').value=cfg.hr.max;$('hyst').value=cfg.hr.hyst;$('dwellSec').value=cfg.hr.dwellSec;$('timeoutSec').value=cfg.hr.timeoutSec;
   $('pcts').innerHTML='';
   cfg.hr.pct.forEach((v,i)=>{const d=document.createElement('div');
@@ -282,14 +280,6 @@ async function save(){const r=await api('/api/config',collect());msg(r.message);
 async function testZone(){await save();await api('/api/test',{zone:+$('testZone').value,seconds:15});msg('Showing on the lights for 15 s')}
 async function testPlug(v){await api('/api/test',{plug:v,seconds:15});msg('On/off lights '+(v?'on':'off'))}
 let demoOn=false;
-function hueState(s){
-  let t;
-  if(!s.hueConfigured)t=pill('Not paired',false)+' <small>Enter the bridge IP, then pair.</small>';
-  else if(s.hueOk===null)t=pill('✓ Paired',true)+' <small>bridge '+s.hueIp+'</small>';
-  else if(s.hueOk)t=pill('✓ Paired · bridge active at '+s.hueIp,true);
-  else t=pill('Paired · bridge not responding at '+s.hueIp,false)+' <small>'+(s.hueError||'checking…')+'</small>';
-  $('hueState').innerHTML=t;
-}
 function hrState(s,devs){
   const f=cfg&&cfg.watch?cfg.watch:{addr:'',name:''},nm=(f.name||'').toLowerCase();
   const match=x=>(f.addr?x.addr.toLowerCase()==f.addr.toLowerCase():true)&&(nm?(x.name||'').toLowerCase().includes(nm):true);
@@ -339,7 +329,7 @@ function fwUpload(){
   x.onerror=()=>{msg('Upload failed (connection lost)');bar.style.display='none'};
   x.send(fd);
 }
-async function reboot(){await api('/api/reboot',{});msg('Rebooting… reload in ~15 s')}
+async function reboot(){if(!confirm('Restart the board? Unsaved changes on this page are lost.'))return;await api('/api/reboot',{});msg('Rebooting… reload in ~15 s')}
 
 function pill(t,ok){return `<span class="pill ${ok===true?'ok':ok===false?'bad':''}">${t}</span>`}
 async function poll(){
@@ -349,7 +339,6 @@ async function poll(){
     if(s.version){$('ver').textContent='v'+s.version;$('fwSum').textContent='v'+s.version+(s.git?' ('+s.git+')':'');$('fwVer').textContent='version '+s.version+(s.git?' ('+s.git+')':'')+' · built '+s.fw}else if(s.fw)$('fwVer').textContent=s.fw;
     demoShow(s.demo);
     $('wifiSum').textContent=(s.ap?'setup access point ':'')+s.ip+(cfg&&cfg.wifi&&cfg.wifi.ssid?' · '+cfg.wifi.ssid:'');
-    hueState(s);
     const sw=(s.outOn||[]).map((v,i)=>v<0?'':pill((cfg.outputs[i]?cfg.outputs[i].name:'Light')+': '+(v?'ON':'off'),null)).join('');
     $('pills').innerHTML=pill(s.demo&&s.demo.on?'Demo sweep':s.sim?'Simulated':s.bleConnected?'HR source: '+(s.watch||'connected'):'HR source: searching…',s.sim||s.bleConnected||(s.demo&&s.demo.on))+
       pill(s.signal?(s.zone==0?'Rest':'Zone '+s.zone):'No signal',s.signal)+
