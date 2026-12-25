@@ -8,8 +8,11 @@ cd "$ROOT"
 VER="$(cat VERSION)"
 OUT="dist/release"
 if [ -x "$HOME/.platformio/penv/bin/python" ]; then PY="$HOME/.platformio/penv/bin/python"; else PY="python3"; fi
-ESPTOOL="$HOME/.platformio/packages/tool-esptoolpy/esptool.py"
-BOOT_APP0="$HOME/.platformio/packages/framework-arduinoespressif32/tools/partitions/boot_app0.bin"
+# esptool: PlatformIO's copy if present, otherwise the pip-installed one (CI: pip install esptool)
+ESPTOOL_PY="$(find "$HOME/.platformio/packages" -name esptool.py -path '*tool-esptoolpy*' 2>/dev/null | head -1)"
+if [ -n "$ESPTOOL_PY" ]; then ESPTOOL="$PY $ESPTOOL_PY"; else ESPTOOL="python3 -m esptool"; fi
+BOOT_APP0="$(find "$HOME/.platformio/packages" -name boot_app0.bin 2>/dev/null | head -1)"
+[ -n "$BOOT_APP0" ] || { echo "boot_app0.bin not found under ~/.platformio/packages"; exit 1; }
 
 rm -rf "$OUT"; mkdir -p "$OUT"
 
@@ -20,7 +23,7 @@ package() {
   # Application image: for updates through the Firmware card, curl or OTA.
   cp "$build/firmware.bin" "$OUT/$name-app.bin"
   # Full image with the standard Espressif bootloader, written at 0x0 on a first flash.
-  "$PY" "$ESPTOOL" --chip esp32s3 merge-bin -o "$OUT/$name-factory.bin" \
+  $ESPTOOL --chip esp32s3 merge-bin -o "$OUT/$name-factory.bin" \
     --flash-mode dio --flash-freq 80m --flash-size "$size" \
     0x0 "$build/bootloader.bin" 0x8000 "$build/partitions.bin" 0xe000 "$BOOT_APP0" 0x10000 "$build/firmware.bin"
 }

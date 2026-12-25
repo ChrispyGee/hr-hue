@@ -18,7 +18,7 @@ jobs:
         with:
           path: ~/.platformio
           key: pio-release-${{ hashFiles('platformio.ini', 'tools/bootloader/platformio.ini') }}
-      - run: pip install platformio
+      - run: pip install platformio esptool
       - name: Check the tag matches VERSION
         if: startsWith(github.ref, 'refs/tags/v')
         run: test "${GITHUB_REF_NAME}" = "v$(cat VERSION)"
