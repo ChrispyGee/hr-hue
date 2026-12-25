@@ -16,6 +16,8 @@ BOOT_APP0="$(find "$HOME/.platformio/packages" -name boot_app0.bin 2>/dev/null |
 APP="$ROOT/.pio/build/esp32-s3-n16r8"
 
 [ -f "$APP/firmware.bin" ] || { echo "Build the app first: pio run -e esp32-s3-n16r8"; exit 1; }
+# The ESP-IDF package is only installed once the bootloader project has been built, so fetch it first (CI starts empty).
+[ -f "$SRC" ] || (cd "$ROOT/tools/bootloader" && "$PIO" pkg install)
 cp "$SRC" "$SRC.orig"
 trap 'mv "$SRC.orig" "$SRC"' EXIT
 patch -p1 -d "$IDF" < "$ROOT/tools/bootloader/xmc-0x70.patch"
