@@ -14,8 +14,9 @@ maps it to zones, and drives Philips Hue lights through the bridge's local v2 HT
 pio test -e native                  # host unit tests (zones, patterns, demo); no hardware needed
 node tools/test_ui_patterns.js      # UI pattern preview must match the firmware's C++ patterns
 python3 tools/check_version.py      # VERSION matches the newest CHANGELOG release
-pio run -e esp32-s3-n16r8           # build the firmware
+pio run -e esp32-s3-n16r8           # build the firmware (also -e esp32-s3-8mb, untested on hardware)
 python3 tools/mock_server.py 8080   # run the real UI against fake data at http://localhost:8080
+tools/package_release.sh            # collect the release images into dist/release/ (after pio run; SKIP_XMC=1 is faster)
 tools/screenshots.sh                # regenerate docs/img/ from the mock device (needs Chrome)
 ```
 

@@ -10,13 +10,24 @@ While the major version is 0, minor releases may change the stored settings form
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-25
+
+### Added
+- **Release workflow:** pushing a `v*` tag builds the firmware and publishes a GitHub release with the application image,
+  first-flash images and checksums. The notes say which hardware each image is for and that only the N16R8 design is tested.
+- **Untested 8 MB build** (`esp32-s3-8mb`) for ESP32-S3 boards with 8 MB of flash (N8, N8R2, N8R8): 8 MB partition table,
+  no PSRAM. It builds in CI; nobody has run it on a board yet.
+- A **Restart** button beside *Save settings* (moved from *Wi-Fi & access*), with a confirmation.
+- `tools/package_release.sh` and `tools/release_notes.py` to collect the release files.
+
 ### Changed
+- Documentation corrections: the enclosure notes now say the Basic case is used in the tested installation, the status note
+  describes one lightstrip and a plug, and other ESP32 chips are described as untried rather than expected to work.
 - Every section of the page except the live readout is collapsed on load. Each heading shows a live one-line status:
   the heart-rate source and bridge connection, the lights, the zone thresholds, demo progress, the network and the
   firmware version.
 - The status bar labels the board's own address as "This device" and shows the Hue bridge address in the Hue pill.
   The *Hue Bridge* heading no longer repeats the bridge status.
-- A **Restart** button beside *Save settings* (moved from *Wi-Fi & access*), with a confirmation.
 
 ## [0.3.0] - 2026-12-23
 
@@ -77,7 +88,8 @@ Initial version. Not yet run on hardware.
 - Host unit tests, a UI/firmware pattern check, a mock device server and CI.
 - Hardware guide with enclosure notes.
 
-[Unreleased]: https://github.com/ChrispyGee/hr-hue/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/ChrispyGee/hr-hue/compare/v0.3.1...HEAD
+[0.3.1]: https://github.com/ChrispyGee/hr-hue/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/ChrispyGee/hr-hue/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/ChrispyGee/hr-hue/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/ChrispyGee/hr-hue/releases/tag/v0.1.0

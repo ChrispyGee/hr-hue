@@ -2,16 +2,17 @@
 
 ## Board
 
-The firmware targets the **ESP32-S3-DevKitC-1 with the N16R8 module** (16 MB flash, 8 MB octal PSRAM).
-Clones sold as "ESP32-S3 DevKitC-1 N16R8" use the same module and pin layout.
+The firmware is tested on the **ESP32-S3-DevKitC-1 with the N16R8 module** (16 MB flash, 8 MB octal PSRAM).
+Clones sold as "ESP32-S3 DevKitC-1 N16R8" use the same module and pin layout. Only this board has been run on hardware;
+see *Prebuilt images and other boards* below for the untested 8 MB build.
 
 Why this chip:
 
 - BLE 5 and Wi-Fi on one chip, enough RAM and two cores for BLE + HTTPS + web server together.
 - ESP8266 boards (NodeMCU, Wemos D1 mini) have **no Bluetooth** and cannot be used.
 - ESP32-S2 has Wi-Fi but **no Bluetooth**.
-- ESP32-C3 has BLE but a single core; it would probably work but is tighter.
-- A plain ESP32 (WROOM-32) also works for BLE; change `board` in `platformio.ini` and remove the PSRAM/OPI settings.
+- ESP32-C3 has BLE but a single core; it has not been tried and would be tighter.
+- A plain ESP32 (WROOM-32) has BLE and could run the code in principle, but it has not been tried: it needs its own `platformio.ini` environment (different `board`, no PSRAM/OPI settings).
 
 Notes for the N16R8:
 
@@ -29,6 +30,26 @@ dist/flash.sh [port]               # write the merged image at 0x0
 
 `pio run -t upload` also works on boards whose flash is recognised by the standard bootloader. If your board boot-loops
 with `XMC flash startup fail` (see below), use the three steps above instead.
+
+### Prebuilt images and other boards
+
+Releases attach images for two designs:
+
+| Design | Environment | Status |
+| --- | --- | --- |
+| ESP32-S3, 16 MB flash, 8 MB octal PSRAM (N16R8) | `esp32-s3-n16r8` | Tested on hardware |
+| ESP32-S3, 8 MB flash (N8, N8R2, N8R8) | `esp32-s3-8mb` | **Untested.** Builds in CI |
+
+The flash size, partition table and PSRAM mode are fixed when the image is built, so an image will not boot on a board with
+a different layout. The 8 MB build uses `default_8MB.csv` (two 3.3 MB application slots, the image is 1.4 MB), quad-SPI flash
+and no PSRAM. That should suit N8, N8R2 and N8R8 modules because the firmware uses about 60 KB of RAM and never touches
+PSRAM. It assumes ordinary quad-SPI flash, and has no patched bootloader for the XMC flash chip. A 4 MB board is too small:
+the image does not fit twice, which over-the-air updates need.
+
+For another variant, copy an environment in `platformio.ini` and change `board_upload.flash_size`, `board_build.partitions`,
+`board_build.arduino.memory_type` (check the PlatformIO ESP32-S3 documentation for the values that suit your flash and
+PSRAM) and the `-DBOARD_HAS_PSRAM` flag to match your module, then build and test it. Pull requests with a tested
+environment are welcome.
 
 ### Boot loop: "XMC flash startup fail"
 
@@ -100,8 +121,8 @@ Not needed: any sensor wiring, resistors or breadboard. The board only needs pow
 
 ## Enclosure (3D printed)
 
-Nothing here has been printed or tested yet. The links below are listings I found by search and have not
-downloaded or checked, so confirm each against your board before printing.
+The **Basic case** below is the one used in the tested installation (see the photo in the README). The other links are
+listings found by search that have not been downloaded, printed or checked, so confirm each against your board before printing.
 
 The board is powered and flashed over USB-C, so the case must leave both USB-C ports open. Clone boards vary
 slightly in length, width, USB chip (CH340 or CP2102) and button position, so **measure your board with
@@ -111,7 +132,7 @@ calipers before printing**. The standard dual USB-C DevKitC-1 is about 28 x 63 m
 | --- | --- |
 | [ESP32-S3 DevKitC Case, print-in-place (MakerWorld)](https://makerworld.com/en/models/3391541) | First choice. Made for the dual USB-C DevKitC, both ports accessible, window for the onboard RGB LED, no supports needed. The author warns that boards from different makers vary. |
 | [Teyleten ESP32-S3-WROOM-1 Case (Printables)](https://www.printables.com/model/565403-teyleten-robot-esp32-s3-wroom-1-case) | Alternative. Snaps together with no glue or hardware. Designed around a 28.1 mm wide Teyleten clone with unsoldered pins. |
-| [Basic case (MakerWorld)](https://makerworld.com/en/models/159341) | Plain design. Used in the tested build (see the photo in the README). A commenter reports a snug fit. |
+| [Basic case (MakerWorld)](https://makerworld.com/en/models/159341) | Plain design. **Used in the tested installation** (see the photo in the README). A commenter reports a snug fit. |
 | [N16R8 case with passive cooling (MakerWorld)](https://makerworld.com/models/2611728) | Needs M3 heat-set inserts. Described as a snug fit. |
 | [Snap-fit / magnetic cases (MakerWorld)](https://makerworld.com/models/1763319) | Several header and cable-mount variants. |
 

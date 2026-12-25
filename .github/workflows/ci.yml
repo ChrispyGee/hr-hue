@@ -26,4 +26,4 @@ jobs:
           path: ~/.platformio
           key: pio-${{ hashFiles('platformio.ini') }}
       - run: pip install platformio
-      - run: pio run -e esp32-s3-n16r8
+      - run: pio run -e esp32-s3-n16r8 -e esp32-s3-8mb

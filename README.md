@@ -10,8 +10,8 @@ source (a sports watch or a chest strap, not just Garmin), works out your heart-
 Everything is configured from a web page served by the board itself.
 
 > **Status:** running on real hardware. Tested with an ESP32-S3-DevKitC-1 N16R8 clone, a Garmin
-> fenix 9 Pro and a Hue Bridge Pro: the watch pairs over BLE, the board pairs with the bridge, two
-> gradient strips and a smart plug respond, and the board updates itself over Wi-Fi. The demo sweep (rest up through
+> fenix 9 Pro and a Hue Bridge Pro: the watch pairs over BLE, the board pairs with the bridge, a
+> gradient lightstrip and a smart plug respond, and the board updates itself over Wi-Fi. The demo sweep (rest up through
 > zones 1 to 5 and back down) has been run on the real lights and plug. The zone and pattern logic has host-side
 > unit tests and CI builds the firmware. Only the fenix has been tried as a heart-rate source
 > (see [Heart-rate sources](#heart-rate-sources)).
@@ -68,7 +68,7 @@ BLE heart-rate source --BLE HR broadcast--> ESP32-S3 --HTTPS (Hue v2 API, LAN)--
 
 | Part | Notes |
 |---|---|
-| ESP32-S3 DevKitC-1 (N16R8 tested as the target) | Any ESP32 with BLE should work; the S3 is what the project is configured for. ESP8266 and ESP32-S2 have no Bluetooth LE and cannot be used. |
+| ESP32-S3 DevKitC-1, N16R8 (tested) | The only board tried on hardware. An 8 MB-flash ESP32-S3 build exists but is untested (see [Prebuilt images](#prebuilt-images)). Other ESP32 chips with BLE might work but need their own `platformio.ini` environment and are untested. ESP8266 and ESP32-S2 have no Bluetooth LE and cannot be used. |
 | Philips Hue Bridge (v2, incl. Bridge Pro) | Needed; the board talks to the bridge's local v2 API. |
 | A BLE heart-rate source | Any watch or strap that broadcasts heart rate over standard Bluetooth LE: for example a Garmin watch, a Polar H10 or a Wahoo TICKR. See [Heart-rate sources](#heart-rate-sources). |
 | Optional OLED | Not supported by the firmware yet. |
@@ -96,6 +96,24 @@ Some N16R8 clones use a flash chip that the standard bootloader rejects, and the
 tools/bootloader/build.sh      # after pio run; writes dist/hr-hue-esp32s3-factory.bin
 dist/flash.sh [port]
 ```
+
+### Prebuilt images
+
+Each [release](https://github.com/ChrispyGee/hr-hue/releases) has ready-to-flash images, so you do not need to build
+anything. Flash size, the partition table and the memory mode are fixed when an image is built, so **an image only runs on
+the hardware it was built for. Only the ESP32-S3 N16R8 design (16 MB flash, 8 MB octal PSRAM) has been tested.**
+
+| File | Use | Status |
+| --- | --- | --- |
+| `…-esp32-s3-n16r8-factory.bin` | First flash of an N16R8 board, written at 0x0, standard bootloader | Tested |
+| `…-esp32-s3-n16r8-xmc-factory.bin` | First flash for N16R8 clones that boot-loop with `XMC flash startup fail` | Tested |
+| `…-esp32-s3-n16r8-app.bin` | Updates of an N16R8 board (Firmware card, `curl`, OTA) | Tested |
+| `…-esp32-s3-8mb-factory.bin`, `…-8mb-app.bin` | Boards with 8 MB flash (N8, N8R2, N8R8): first flash and updates | **Untested** |
+
+The 8 MB build should work (the firmware uses about 60 KB of RAM and no PSRAM), but nobody has run it on a board yet. If you
+try it, please report the result in an issue. For any other board (a different flash size, the original ESP32, ESP32-C3,
+ESP8266), build from source for your setup: edit the board settings in `platformio.ini` (see
+[docs/hardware.md](docs/hardware.md)) and run `pio run`.
 
 Details in [docs/hardware.md](docs/hardware.md). Problems of any kind: [docs/troubleshooting.md](docs/troubleshooting.md).
 
@@ -148,11 +166,11 @@ accept only one connection at a time, so disconnect phone apps from the strap or
 ## Development
 
 ```bash
-pio test -e native            # C++ unit tests (zones, hysteresis, patterns) on your machine
+pio test -e native            # C++ unit tests (zones, hysteresis, patterns, demo sweep) on your machine
 node tools/test_ui_patterns.js   # checks the UI's pattern preview matches the firmware
 python3 tools/check_version.py   # VERSION is valid and matches the newest CHANGELOG release
 python3 tools/mock_server.py 8080  # serve the real UI with a fake device at http://localhost:8080
-pio run -e esp32-s3-n16r8     # build the firmware
+pio run -e esp32-s3-n16r8     # build the firmware (also -e esp32-s3-8mb, untested on hardware)
 ```
 
 Layout:
@@ -171,12 +189,14 @@ Layout:
 | `tools/build_info.py` | Version, commit and build time shown in the page |
 | `VERSION`, `CHANGELOG.md` | Current version and the release history. See [docs/releasing.md](docs/releasing.md) |
 | `tools/screenshots.sh` | Regenerates `docs/img/` from the mock device |
+| `tools/package_release.sh`, `tools/release_notes.py` | Collect the release images and write the release notes (used by the release workflow) |
 | `dist/` | `flash.sh` to write the image over USB; the built `.bin` files go here and are not committed |
 | `test/` | Unity tests run by `pio test -e native` |
 | `tools/` | Mock device server and UI/firmware pattern check |
 | `docs/` | Hardware, shopping list and flashing, configuration reference, HTTP API, firmware updates, troubleshooting, use cases, releasing |
 
-CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs the host tests and builds the firmware.
+CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs the host tests, the pattern and version checks, and builds both firmware
+environments. Pushing a `v*` tag runs [release.yml](.github/workflows/release.yml), which publishes the images.
 
 ## Versions
 

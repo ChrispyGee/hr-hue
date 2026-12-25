@@ -1,6 +1,6 @@
 #!/bin/sh
 # Build a 2nd-stage bootloader that accepts XMC flash chips with ID 0x20 0x70 xx (e.g. XM25QU128C),
-# then merge it with the application into dist/hr-hue-esp32s3-factory.bin.
+# then merge it with the application into dist/hr-hue-esp32s3-factory.bin. tools/package_release.sh uses this too.
 # Run from anywhere: tools/bootloader/build.sh   (run `pio run -e esp32-s3-n16r8` in the repo root first)
 #
 # It temporarily patches PlatformIO's ESP-IDF package (xmc-0x70.patch) and restores it afterwards.
@@ -8,8 +8,8 @@ set -e
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 IDF="$HOME/.platformio/packages/framework-espidf"
 SRC="$IDF/components/bootloader_support/bootloader_flash/src/bootloader_flash.c"
-PIO="${PIO:-$ROOT/.venv/bin/pio}"
-PY="$HOME/.platformio/penv/bin/python"
+if [ -x "$ROOT/.venv/bin/pio" ]; then PIO="${PIO:-$ROOT/.venv/bin/pio}"; else PIO="${PIO:-pio}"; fi
+if [ -x "$HOME/.platformio/penv/bin/python" ]; then PY="$HOME/.platformio/penv/bin/python"; else PY="python3"; fi
 ESPTOOL="$HOME/.platformio/packages/tool-esptoolpy/esptool.py"
 APP="$ROOT/.pio/build/esp32-s3-n16r8"
 

@@ -1,3 +1,6 @@
 .venv/
 .pio/
 dist/*.bin
+dist/release/
+tools/bootloader/CMakeLists.txt
+tools/bootloader/sdkconfig.bl

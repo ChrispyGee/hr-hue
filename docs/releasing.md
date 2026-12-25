@@ -35,7 +35,7 @@ Add a line under `## [Unreleased]` in `CHANGELOG.md` with every change a user wo
    update the link references at the bottom.
 3. Put the same number in `VERSION`.
 4. Run the checks: `pio test -e native`, `node tools/test_ui_patterns.js`, `python3 tools/check_version.py`, and build with
-   `pio run -e esp32-s3-n16r8`.
+   `pio run -e esp32-s3-n16r8 -e esp32-s3-8mb`.
 5. Commit (for example `Release 0.4.0`), then tag and push:
 
    ```bash
@@ -43,9 +43,19 @@ Add a line under `## [Unreleased]` in `CHANGELOG.md` with every change a user wo
    git push origin main v0.4.0
    ```
 
-6. Optionally create a GitHub release for the tag and attach the application image
-   (`.pio/build/esp32-s3-n16r8/firmware.bin`, which can be uploaded with the Firmware card) and, for first flashes,
-   `dist/hr-hue-esp32s3-factory.bin`. Copy the changelog section into the release notes.
+6. Pushing the tag starts the *Release* workflow (`.github/workflows/release.yml`). It checks that the tag matches
+   `VERSION`, builds the firmware, runs `tools/package_release.sh`, and publishes a GitHub release with the images,
+   `SHA256SUMS` and notes (the changelog section plus a warning that the images are for the N16R8 design only). Check the
+   release page afterwards.
+
+To try the build without releasing, run the workflow by hand from the Actions tab (*Run workflow*): it only keeps the
+files as a downloadable workflow artifact. You can also build the same files locally with
+`pio run -e esp32-s3-n16r8 -e esp32-s3-8mb && tools/package_release.sh` (set `SKIP_XMC=1` to leave out the patched-bootloader image,
+which downloads ESP-IDF). They land in `dist/release/`.
+
+Images for another board design need their own PlatformIO environment (add it to `tools/package_release.sh` and
+`tools/release_notes.py`) and, ideally, a test on that board first. Mark untested ones as such in the release notes. See
+[hardware.md](hardware.md).
 
 ## Updating a board
 
