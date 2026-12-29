@@ -11,7 +11,7 @@ def pal(bri, *c, pat="gradient"): return {"bri": bri, "colors": list(c), "patter
 cfg = {
  "wifi": {"ssid": "HomeWiFi", "passSet": True}, "ui": {"passSet": False},
  "hue": {"ip": "192.168.1.50", "keySet": True, "transitionMs": 1000},
- "watch": {"addr": "", "name": "fenix"},
+ "led": {"level": 2}, "watch": {"addr": "", "name": "fenix"},
  "hr": {"max": 190, "pct": [50, 60, 70, 80, 90], "hyst": 3, "dwellSec": 4, "timeoutSec": 10},
  "zones": [pal(30, "#2030ff"), pal(50, "#0040ff", "#00c0ff"), pal(60, "#00c0ff", "#00ff60"),
            pal(70, "#00ff40", "#ffff00"), pal(80, "#ffc000", "#ff6000"), pal(100, "#ff6000", "#ff0000", pat="mirror")],

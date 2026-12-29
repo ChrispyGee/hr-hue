@@ -33,7 +33,7 @@ Flashing and updating (details in [docs/hardware.md](docs/hardware.md) and [docs
 
 | Path | Notes |
 |---|---|
-| `src/zones.*`, `src/patterns.*`, `src/demo.*` | Pure C++ with no Arduino dependency. Unit-tested on the host. Keep them that way. |
+| `src/zones.*`, `src/patterns.*`, `src/demo.*`, `src/statusled.*` | Pure C++ with no Arduino dependency. Unit-tested on the host. Keep them that way. |
 | `src/hr_ble.*` | NimBLE-Arduino 2.x client task. |
 | `src/hue.*` | Hue v2 client with a background worker, change detection and rate limiting. |
 | `src/config.*` | Settings and JSON, stored in LittleFS. |

@@ -4,6 +4,13 @@ Most problems show up in the serial log. Connect the board by USB and run `pio d
 port directly (it appears as `/dev/cu.usbmodem*` on a Mac). The log prints Wi-Fi events, every BLE scan with the devices
 it saw, and each BLE connection step.
 
+## What do the LEDs mean?
+
+The RGB LED is the status light: red is no Wi-Fi, amber is searching for or connected to the bridge without a heart-rate
+source, and blue is a connected heart-rate source (pulsing until the bridge is found, then solid or flashing by zone). The
+full table is under [Status LED](configuration.md#status-led). The red power LED only shows the board has power. You can
+dim or turn off the status LED under *Wi-Fi & access*.
+
 ## The board boot-loops with "XMC flash startup fail"
 
 Your clone has a flash chip the standard bootloader does not recognise. See *Boot loop* in [hardware.md](hardware.md);

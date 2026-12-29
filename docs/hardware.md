@@ -31,6 +31,26 @@ dist/flash.sh [port]               # write the merged image at 0x0
 `pio run -t upload` also works on boards whose flash is recognised by the standard bootloader. If your board boot-loops
 with `XMC flash startup fail` (see below), use the three steps above instead.
 
+### Board LEDs
+
+The firmware drives the board's **RGB LED** as a status light (GPIO 48 on the standard DevKitC-1). It is addressable, so it
+can show colour, a slow pulse, or a flash pattern. See [Status LED](configuration.md#status-led) for the full table:
+
+| LED | Meaning |
+| --- | --- |
+| Red | No Wi-Fi |
+| Pulsing amber | Wi-Fi is up, searching for the Hue bridge |
+| Solid amber | Bridge connected, no heart-rate source |
+| Pulsing blue | Heart-rate source connected, searching for the bridge |
+| Blue | Heart-rate source and bridge connected. Solid at rest; zone *N* adds *N* quick off-flashes every 3 s |
+
+The other LEDs on the board are not controlled by the firmware: the **red power LED** is on whenever the board has power,
+and the small **TX / RX LEDs** found on some clones flicker with serial-port traffic.
+
+If your board's RGB LED is on another pin, build with `-DSTATUS_LED_PIN=<gpio>` in `build_flags`. Before the firmware drove this LED it showed
+random colours (an undriven data line), which is why it is now set explicitly. Choose *Off*, *Dim*, *Normal* or *Bright*
+under *Wi-Fi & access* in the web page.
+
 ### Prebuilt images and other boards
 
 Releases attach images for two designs:
@@ -130,7 +150,7 @@ calipers before printing**. The standard dual USB-C DevKitC-1 is about 28 x 63 m
 
 | Option | Notes |
 | --- | --- |
-| [ESP32-S3 DevKitC Case, print-in-place (MakerWorld)](https://makerworld.com/en/models/3391541) | First choice. Made for the dual USB-C DevKitC, both ports accessible, window for the onboard RGB LED, no supports needed. The author warns that boards from different makers vary. |
+| [ESP32-S3 DevKitC Case, print-in-place (MakerWorld)](https://makerworld.com/en/models/3391541) | First choice. Made for the dual USB-C DevKitC, both ports accessible, window for the onboard RGB LED (the status light), no supports needed. The author warns that boards from different makers vary. |
 | [Teyleten ESP32-S3-WROOM-1 Case (Printables)](https://www.printables.com/model/565403-teyleten-robot-esp32-s3-wroom-1-case) | Alternative. Snaps together with no glue or hardware. Designed around a 28.1 mm wide Teyleten clone with unsoldered pins. |
 | [Basic case (MakerWorld)](https://makerworld.com/en/models/159341) | Plain design. **Used in the tested installation** (see the photo in the README). A commenter reports a snug fit. |
 | [N16R8 case with passive cooling (MakerWorld)](https://makerworld.com/models/2611728) | Needs M3 heat-set inserts. Described as a snug fit. |
@@ -142,7 +162,7 @@ Print tips:
 
 - Keep metal, screws and conductive filament away from the PCB antenna at the end of the module.
 - PLA is fine indoors. Use PETG if the case sits somewhere warm, such as a sunny windowsill.
-- A thin or translucent window makes the status LED easier to see.
+- A thin or translucent window over the RGB LED makes the status light easier to see.
 - If you solder header pins on, choose a case with enough internal height for them.
 - Print a first copy and test-fit the board before committing to the final one.
 

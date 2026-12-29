@@ -11,6 +11,7 @@
 #include "web.h"
 #include "zones.h"
 #include "demo.h"
+#include "statusled.h"
 
 Live g_live;
 static ZoneTracker zoneTracker;
@@ -35,6 +36,32 @@ void applyConfig() {
 }
 
 static bool g_wifiUp = false;
+
+// The board's addressable RGB LED (GPIO 48 on the standard DevKitC-1; some boards use another pin).
+#ifndef STATUS_LED_PIN
+#define STATUS_LED_PIN 48
+#endif
+
+// Drive the status LED from the live state. Only writes when the colour changes.
+static void statusLedUpdate(uint32_t now) {
+  static uint32_t last = 0;
+  static LedRgb shown;
+  static bool first = true;
+  if (!first && now - last < 30) return;
+  last = now;
+  LedInputs in;
+  in.wifiUp = WiFi.status() == WL_CONNECTED;
+  in.bridgeOk = hueStatus().ok;
+  in.bleConnected = hrBleConnected();
+  in.signal = g_live.signal;
+  in.zone = g_live.zone;
+  LedRgb c = ledColour(in, now, g_cfg.ledLevel);
+  if (first || !(c == shown)) {
+    rgbLedWrite(STATUS_LED_PIN, c.r, c.g, c.b);
+    shown = c;
+    first = false;
+  }
+}
 
 static void onWifiUp() {
   g_wifiUp = true;
@@ -124,6 +151,7 @@ void setup() {
   hrBleBegin();
   hueBegin();
   applyConfig();
+  statusLedUpdate(millis());  // red until Wi-Fi is up
   startWifi();
   hrBleStartScanning();
   webBegin();
@@ -133,6 +161,7 @@ void loop() {
   webLoop();
   wifiPoll();
   if (g_wifiUp) ArduinoOTA.handle();
+  statusLedUpdate(millis());
 
   static uint32_t lastTick = 0;
   uint32_t now = millis();

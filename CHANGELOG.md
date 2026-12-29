@@ -10,6 +10,12 @@ While the major version is 0, minor releases may change the stored settings form
 
 ## [Unreleased]
 
+### Added
+- **Status LED:** the board's RGB LED now shows red for no Wi-Fi, pulsing amber while searching for the bridge, solid amber
+  for bridge OK with no heart-rate source, pulsing blue for a connected source without the bridge, and blue when both are
+  connected, with the zone shown as that many quick off-flashes (rest is solid). Choose Off, Dim, Normal or Bright under
+  *Wi-Fi & access*. `led.level` in the config. `-DSTATUS_LED_PIN` selects another pin. Logic in `src/statusled.*`, host-tested.
+
 ## [0.3.1] - 2026-12-25
 
 ### Added

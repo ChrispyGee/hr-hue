@@ -132,6 +132,7 @@ details[open]>summary{margin-bottom:10px}
   </div>
   <div class="row">
     <div><label>UI password (user: admin)</label><input type="password" id="upass" placeholder="blank = keep / none"></div>
+    <div><label>Status LED</label><select id="ledLevel"><option value="0">Off</option><option value="1">Dim</option><option value="2">Normal</option><option value="3">Bright</option></select></div>
   </div>
 </details>
 </section>
@@ -262,7 +263,7 @@ function fill(){
   cfg.hr.pct.forEach((v,i)=>{const d=document.createElement('div');
     d.innerHTML=`<label>Zone ${i+1} (%)</label><input type="number" id="pct${i}" value="${v}" min="10" max="100" step="1" oninput="pctInfo()"><small id="pctbpm${i}"></small>`;$('pcts').appendChild(d)});
   $('maxHr').oninput=pctInfo;pctInfo();
-  $('ssid').value=cfg.wifi.ssid;
+  $('ssid').value=cfg.wifi.ssid;$('ledLevel').value=cfg.led?cfg.led.level:2;
   $('testZone').innerHTML=ZN.map((n,i)=>`<option value="${i==6?-1:i}">${n}</option>`).join('');
   renderOuts();fillAdd();renderZones();
 }
@@ -272,7 +273,7 @@ function collect(){
   cfg.hue.ip=$('hueIp').value.trim();cfg.hue.transitionMs=n('transitionMs');
   cfg.hr.max=n('maxHr');cfg.hr.hyst=n('hyst');cfg.hr.dwellSec=n('dwellSec');cfg.hr.timeoutSec=n('timeoutSec');
   cfg.hr.pct=[0,1,2,3,4].map(i=>+$('pct'+i).value);
-  cfg.wifi.ssid=$('ssid').value.trim();if($('wpass').value)cfg.wifi.pass=$('wpass').value;
+  cfg.led={level:+$('ledLevel').value};cfg.wifi.ssid=$('ssid').value.trim();if($('wpass').value)cfg.wifi.pass=$('wpass').value;
   if($('upass').value)cfg.ui={password:$('upass').value};
   return cfg}
 async function save(){const r=await api('/api/config',collect());msg(r.message);

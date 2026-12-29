@@ -43,6 +43,7 @@ struct Config {
   Palette noSignal;
   Output outputs[kMaxOutputs];
   uint8_t nOutputs = 0;
+  uint8_t ledLevel = 2;   // status LED: 0 off, 1 dim, 2 normal, 3 bright
 };
 
 extern Config g_cfg;

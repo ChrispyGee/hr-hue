@@ -4,3 +4,4 @@ dist/*.bin
 dist/release/
 tools/bootloader/CMakeLists.txt
 tools/bootloader/sdkconfig.bl
+__pycache__/

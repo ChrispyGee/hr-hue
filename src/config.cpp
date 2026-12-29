@@ -75,6 +75,7 @@ void configToJson(const Config& c, JsonDocument& d, bool forUi) {
     ui["password"] = c.uiPass;
     h["key"] = c.hueKey;
   }
+  d["led"]["level"] = c.ledLevel;
   JsonObject wa = d["watch"].to<JsonObject>();
   wa["addr"] = c.watchAddr;
   wa["name"] = c.watchName;
@@ -124,6 +125,7 @@ void configFromJson(Config& c, JsonVariantConst d) {
   setStr(c.hueKey, d["hue"]["key"], true);
   if (!d["hue"]["transitionMs"].isNull())
     c.transitionMs = constrain((int)d["hue"]["transitionMs"], 0, 10000);
+  if (!d["led"]["level"].isNull()) c.ledLevel = constrain((int)d["led"]["level"], 0, 3);
   setStr(c.watchAddr, d["watch"]["addr"]);
   setStr(c.watchName, d["watch"]["name"]);
   JsonVariantConst hr = d["hr"];

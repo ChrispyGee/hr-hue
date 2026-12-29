@@ -16,6 +16,11 @@ Everything is configured from a web page served by the board itself.
 > unit tests and CI builds the firmware. Only the fenix has been tried as a heart-rate source
 > (see [Heart-rate sources](#heart-rate-sources)).
 
+The board's RGB LED shows its state at a glance: red for no Wi-Fi, pulsing amber while searching for the bridge, solid amber
+when the bridge is up but no heart-rate source is connected, pulsing blue when only the heart-rate source is connected, and
+blue when both are, flashing once per zone number so you can read your zone from across the room. See
+[docs/configuration.md](docs/configuration.md#status-led).
+
 ## What you could use it for
 
 Training is the obvious one: cycling, rowing, treadmill running and interval sessions, with zone colours on a lightstrip

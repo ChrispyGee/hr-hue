@@ -57,6 +57,26 @@ A progress bar shows the step, and **Stop demo** ends it early. Pressing a Test 
 finishes (or is stopped) the board returns to the real heart rate, or the no-signal behaviour if there is none.
 The demo overrides the watch and *Simulate heart rate* while it runs. Lights that are off stay off.
 
+## Status LED
+
+The board's RGB LED shows what it is doing, so you can see it without opening the web page:
+
+| LED | Meaning |
+| --- | --- |
+| Red | No Wi-Fi |
+| Pulsing amber | Wi-Fi up, searching for the Hue bridge (not paired, or not answering) |
+| Solid amber | Bridge connected, no heart-rate source |
+| Pulsing blue | Heart-rate source connected, searching for the bridge |
+| Blue | Heart-rate source and bridge connected |
+
+When blue (both connected) the LED also shows your zone. The pattern is the same length for every zone and repeats every
+3 seconds: **rest is solid blue**, and zone *N* adds *N* quick off-flashes at the start of each 3 seconds (zone 1 one flash,
+zone 2 two, up to five for zone 5), then stays solid. A connected source with no heart-rate data yet is shown like rest.
+The demo sweep and *Simulate heart rate* show their zones the same way. Pulsing is a slow fade over two seconds.
+
+Set the brightness under *Wi-Fi & access* → *Status LED*: Off, Dim, Normal (default) or Bright. *Off* also silences the red
+LED. The setting is `led.level` (0 to 3) in the config.
+
 ## Hue transition
 
 Colour transition time in milliseconds sent with each command (0-10000). Default 1000.
@@ -75,6 +95,7 @@ Heart Rate Service is listed, not only watches.
   "ui": {"password": ""},
   "hue": {"ip": "192.168.1.50", "key": "<app key>", "transitionMs": 1000},
   "watch": {"addr": "", "name": "fenix"},
+  "led": {"level": 2},
   "hr": {"max": 190, "pct": [50, 60, 70, 80, 90], "hyst": 3, "dwellSec": 4, "timeoutSec": 10},
   "zones": [{"bri": 30, "pattern": "gradient", "colors": ["#2030ff"]}],
   "noSignal": {"bri": 15, "pattern": "solid", "colors": ["#9020ff"]},
