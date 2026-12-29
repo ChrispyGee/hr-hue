@@ -12,8 +12,9 @@ Everything is configured from a web page served by the board itself.
 > **Status:** running on real hardware. Tested with an ESP32-S3-DevKitC-1 N16R8 clone, a Garmin
 > fenix 9 Pro and a Hue Bridge Pro: the watch pairs over BLE, the board pairs with the bridge, a
 > gradient lightstrip and a smart plug respond, and the board updates itself over Wi-Fi. The demo sweep (rest up through
-> zones 1 to 5 and back down) has been run on the real lights and plug. The zone and pattern logic has host-side
-> unit tests and CI builds the firmware. Only the fenix has been tried as a heart-rate source
+> zones 1 to 5 and back down) has been run on the real lights and plug, and the status LED (its colours and the zone
+> flashes during the demo) has been checked on the board. The zone and pattern logic has host-side unit tests and CI
+> builds the firmware. Only the fenix has been tried as a heart-rate source
 > (see [Heart-rate sources](#heart-rate-sources)).
 
 The board's RGB LED shows its state at a glance: red for no Wi-Fi, pulsing amber while searching for the bridge, solid amber

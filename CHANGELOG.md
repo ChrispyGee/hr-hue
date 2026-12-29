@@ -10,11 +10,14 @@ While the major version is 0, minor releases may change the stored settings form
 
 ## [Unreleased]
 
+## [0.3.2] - 2026-12-29
+
 ### Added
 - **Status LED:** the board's RGB LED now shows red for no Wi-Fi, pulsing amber while searching for the bridge, solid amber
   for bridge OK with no heart-rate source, pulsing blue for a connected source without the bridge, and blue when both are
   connected, with the zone shown as that many quick off-flashes (rest is solid). Choose Off, Dim, Normal or Bright under
-  *Wi-Fi & access*. `led.level` in the config. `-DSTATUS_LED_PIN` selects another pin. Logic in `src/statusled.*`, host-tested.
+  *Wi-Fi & access*. Checked on the tested board, including the zone flashes during the demo. `led.level` in the config.
+  `-DSTATUS_LED_PIN` selects another pin. Logic in `src/statusled.*`, host-tested.
 
 ## [0.3.1] - 2026-12-25
 
@@ -94,7 +97,8 @@ Initial version. Not yet run on hardware.
 - Host unit tests, a UI/firmware pattern check, a mock device server and CI.
 - Hardware guide with enclosure notes.
 
-[Unreleased]: https://github.com/ChrispyGee/hr-hue/compare/v0.3.1...HEAD
+[Unreleased]: https://github.com/ChrispyGee/hr-hue/compare/v0.3.2...HEAD
+[0.3.2]: https://github.com/ChrispyGee/hr-hue/compare/v0.3.1...v0.3.2
 [0.3.1]: https://github.com/ChrispyGee/hr-hue/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/ChrispyGee/hr-hue/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/ChrispyGee/hr-hue/compare/v0.1.0...v0.2.0
