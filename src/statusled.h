@@ -23,8 +23,8 @@ struct LedRgb {
 };
 
 constexpr uint32_t kLedPulseMs = 2000;       // one slow pulse, dim to bright and back
-constexpr uint32_t kLedZoneCycleMs = 3000;   // the zone pattern repeats at this interval for every zone
-constexpr uint32_t kLedFlashStepMs = 300;    // each flash takes this long: on for the first half, off for the second
+constexpr uint32_t kLedZoneCycleMs = 4000;   // the zone pattern repeats at this interval for every zone
+constexpr uint32_t kLedFlashStepMs = 600;    // each flash takes this long: on for the first half, off for the second
 constexpr int kLedLevels = 4;                // 0 off, 1 dim, 2 normal, 3 bright
 
 // level selects overall brightness (0..3). ms is any free-running millisecond clock.

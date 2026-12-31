@@ -70,7 +70,7 @@ The board's RGB LED shows what it is doing, so you can see it without opening th
 | Blue | Heart-rate source and bridge connected |
 
 When blue (both connected) the LED also shows your zone. The pattern is the same length for every zone and repeats every
-3 seconds: **rest is solid blue**, and zone *N* adds *N* quick off-flashes at the start of each 3 seconds (zone 1 one flash,
+4 seconds: **rest is solid blue**, and zone *N* adds *N* slow off-flashes at the start of each 4 seconds (zone 1 one flash,
 zone 2 two, up to five for zone 5), then stays solid. A connected source with no heart-rate data yet is shown like rest.
 The demo sweep and *Simulate heart rate* show their zones the same way. Pulsing is a slow fade over two seconds.
 

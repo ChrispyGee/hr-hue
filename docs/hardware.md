@@ -42,7 +42,7 @@ can show colour, a slow pulse, or a flash pattern. See [Status LED](configuratio
 | Pulsing amber | Wi-Fi is up, searching for the Hue bridge |
 | Solid amber | Bridge connected, no heart-rate source |
 | Pulsing blue | Heart-rate source connected, searching for the bridge |
-| Blue | Heart-rate source and bridge connected. Solid at rest; zone *N* adds *N* quick off-flashes every 3 s |
+| Blue | Heart-rate source and bridge connected. Solid at rest; zone *N* adds *N* slow off-flashes every 4 s |
 
 The other LEDs on the board are not controlled by the firmware: the **red power LED** is on whenever the board has power,
 and the small **TX / RX LEDs** found on some clones flicker with serial-port traffic.

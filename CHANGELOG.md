@@ -10,6 +10,10 @@ While the major version is 0, minor releases may change the stored settings form
 
 ## [Unreleased]
 
+### Changed
+
+- The status LED's zone flashes are slower: each flash takes 600 ms (300 ms dark) and the pattern repeats every 4 seconds.
+
 ## [0.3.2] - 2026-12-29
 
 ### Added
