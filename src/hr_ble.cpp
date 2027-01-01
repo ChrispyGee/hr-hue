@@ -20,6 +20,8 @@ class ClientCb : public NimBLEClientCallbacks {
   void onConnect(NimBLEClient*) override { Serial.println("ble: link up"); }
   void onDisconnect(NimBLEClient*, int reason) override {
     g_connected = false;
+    g_bpm = 0;
+    g_lastMs = 0;
     Serial.printf("ble: disconnected (reason %d)\n", reason);
   }
 };
@@ -58,9 +60,12 @@ static bool connectTo(NimBLEAdvertisedDevice& dev) {
   if (!ch) { Serial.println("ble: characteristic 0x2A37 not found"); g_client->disconnect(); return false; }
   if (!ch->canNotify()) { Serial.println("ble: 0x2A37 cannot notify"); g_client->disconnect(); return false; }
   if (!ch->subscribe(true, onNotify)) { Serial.println("ble: subscribe failed"); g_client->disconnect(); return false; }
-  g_devName = String(dev.getName().c_str());
+  String name = String(dev.getName().c_str());
+  xSemaphoreTake(g_mu, portMAX_DELAY);
+  g_devName = name;
+  xSemaphoreGive(g_mu);
   g_connected = true;
-  Serial.printf("ble: connected to %s (%s)\n", g_devName.c_str(), dev.getAddress().toString().c_str());
+  Serial.printf("ble: connected to %s (%s)\n", name.c_str(), dev.getAddress().toString().c_str());
   return true;
 }
 
@@ -78,6 +83,8 @@ static void bleTask(void*) {
       g_rescan = false;
       if (g_client && g_client->isConnected()) g_client->disconnect();
       g_connected = false;
+      g_bpm = 0;
+      g_lastMs = 0;
     }
     if (g_pause) {
       if (g_client && g_client->isConnected()) g_client->disconnect();
@@ -144,7 +151,12 @@ void hrBleRescan() { g_rescan = true; }
 bool hrBleConnected() { return g_connected; }
 int hrBleBpm() { return g_bpm; }
 uint32_t hrBleLastMs() { return g_lastMs; }
-String hrBleDeviceName() { return g_devName; }
+String hrBleDeviceName() {
+  xSemaphoreTake(g_mu, portMAX_DELAY);
+  String name = g_devName;
+  xSemaphoreGive(g_mu);
+  return name;
+}
 
 std::vector<SeenDevice> hrBleSeen() {
   xSemaphoreTake(g_mu, portMAX_DELAY);

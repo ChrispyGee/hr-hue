@@ -19,6 +19,7 @@ static ZoneParams zoneParams;
 static DemoPlan demoPlan;
 static uint32_t demoStartMs = 0;
 static PlugTracker onoff[kMaxOutputs];
+static bool g_otaStarted = false;
 
 void applyConfig() {
   ZoneParams& p = zoneParams;
@@ -33,6 +34,7 @@ void applyConfig() {
   }
   hrBleSetFilter(g_cfg.watchAddr, g_cfg.watchName);
   hueConfigure(g_cfg.hueIp, g_cfg.hueKey, g_cfg.transitionMs);
+  if (g_otaStarted && g_cfg.uiPass.length()) ArduinoOTA.setPassword(g_cfg.uiPass.c_str());
 }
 
 static bool g_wifiUp = false;
@@ -68,9 +70,8 @@ static void onWifiUp() {
   Serial.printf("wifi: connected, http://%s/\n", WiFi.localIP().toString().c_str());
   MDNS.begin("hr-hue");
   MDNS.addService("http", "tcp", 80);
-  static bool otaStarted = false;
-  if (!otaStarted) {  // network upload for `pio run -e ota -t upload`; same password as the web UI
-    otaStarted = true;
+  if (!g_otaStarted) {  // network upload for `pio run -e ota -t upload`; same password as the web UI
+    g_otaStarted = true;
     ArduinoOTA.setHostname("hr-hue");
     if (g_cfg.uiPass.length()) ArduinoOTA.setPassword(g_cfg.uiPass.c_str());
     ArduinoOTA.setMdnsEnabled(false);  // mDNS is already running

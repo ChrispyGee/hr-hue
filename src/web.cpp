@@ -80,9 +80,10 @@ static void handlePostConfig() {
   if (!auth()) return;
   JsonDocument d;
   if (!body(d)) return sendMsg(false, "Invalid JSON", 400);
-  bool wifiChanged = d["wifi"]["ssid"].is<const char*>() &&
-                     (d["wifi"]["ssid"].as<String>() != g_cfg.wifiSsid ||
-                      d["wifi"]["pass"].as<String>().length() > 0);
+  bool wifiChanged = (d["wifi"]["ssid"].is<const char*>() &&
+                      d["wifi"]["ssid"].as<String>() != g_cfg.wifiSsid) ||
+                     (d["wifi"]["pass"].is<const char*>() &&
+                      d["wifi"]["pass"].as<const char*>()[0] != '\0');
   configFromJson(g_cfg, d.as<JsonVariantConst>());
   if (!configSave(g_cfg)) return sendMsg(false, "Could not save config", 500);
   applyConfig();
@@ -131,8 +132,8 @@ static void handleHuePair() {
   if (!huePair(ip, key, err)) return sendMsg(false, err);
   g_cfg.hueIp = ip;
   g_cfg.hueKey = key;
-  configSave(g_cfg);
   applyConfig();
+  if (!configSave(g_cfg)) return sendMsg(false, "Paired, but could not save config", 500);
   sendMsg(true, "Paired and saved.");
 }
 
@@ -150,7 +151,7 @@ static void handleTest() {
   if (!body(d)) return sendMsg(false, "Invalid JSON", 400);
   g_live.testZone = d["zone"] | -2;
   g_live.testPlug = d["plug"] | -1;
-  int sec = d["seconds"] | 15;
+  int sec = constrain((int)(d["seconds"] | 15), 1, 300);
   g_live.testUntil = (g_live.testZone == -2 && g_live.testPlug == -1) ? 0 : millis() + sec * 1000UL;
   if (g_live.testUntil) g_live.demoCmd = 2;  // a manual test takes over from a running demo
   sendMsg(true, "Test active");
@@ -187,12 +188,14 @@ static void handleReboot() {
 }
 
 // --- Over-the-air firmware update: POST the application image (firmware.bin) as multipart form data.
+static bool g_updStarted = false;
 static bool g_updAuthOk = false;
 static String g_updErr;
 
 static void handleUpdateUpload() {
   HTTPUpload& up = server.upload();
   if (up.status == UPLOAD_FILE_START) {
+    g_updStarted = true;
     g_updErr = "";
     g_updAuthOk = g_cfg.uiPass.length() == 0 || server.authenticate("admin", g_cfg.uiPass.c_str());
     if (!g_updAuthOk) return;
@@ -206,7 +209,7 @@ static void handleUpdateUpload() {
       bool ok = up.currentSize >= 36 && up.buf[0] == 0xE9 && up.buf[32] == 0x32 && up.buf[33] == 0x54 &&
                 up.buf[34] == 0xCD && up.buf[35] == 0xAB;
       if (!ok) {
-        g_updErr = "Not an application image. Upload firmware.bin (hr-hue-esp32s3-app.bin), not the factory image";
+        g_updErr = "Not an application image. Upload the *-app.bin image (not a *-factory.bin image)";
         Update.abort();
         return;
       }
@@ -216,14 +219,27 @@ static void handleUpdateUpload() {
     if (g_updAuthOk && !g_updErr.length() && !Update.end(true)) g_updErr = Update.errorString();
   } else if (up.status == UPLOAD_FILE_ABORTED) {
     Update.abort();
-    hrBlePause(false);
+    if (g_updAuthOk) hrBlePause(false);
+    g_updStarted = false;
+    g_updAuthOk = false;
+    g_updErr = "";
   }
 }
 
 static void handleUpdateDone() {
-  if (g_updErr.length() || !g_updAuthOk) hrBlePause(false);  // failed: resume scanning
-  if (!g_updAuthOk) return sendMsg(false, "Unauthorized", 401);
-  if (g_updErr.length()) return sendMsg(false, "Update failed: " + g_updErr, 400);
+  bool started = g_updStarted;
+  bool authOk = g_updAuthOk;
+  String err = g_updErr;
+  g_updStarted = false;
+  g_updAuthOk = false;
+  g_updErr = "";
+  if (started && authOk && err.length()) hrBlePause(false);  // failed: resume scanning
+  if (!started) {
+    if (!auth()) return;
+    return sendMsg(false, "No firmware file uploaded", 400);
+  }
+  if (!authOk) return sendMsg(false, "Unauthorized", 401);
+  if (err.length()) return sendMsg(false, "Update failed: " + err, 400);
   sendMsg(true, "Update written, rebooting");
   delay(500);
   ESP.restart();

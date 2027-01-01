@@ -10,6 +10,27 @@ While the major version is 0, minor releases may change the stored settings form
 
 ## [Unreleased]
 
+### Security
+
+- Escaped device names, light names, addresses and error strings rendered into the web UI (`innerHTML`), and replaced
+  the inline `onclick` handler on detected BLE devices with a delegated click listener.
+- Fixed stale OTA upload state in `/api/update` so an empty POST cannot reuse auth state from a previous upload or
+  trigger an unintended reboot.
+
+### Fixed
+
+- Synchronised cross-task access to `g_devName` in `src/hr_ble.cpp` and to `g_lastId`/`g_lastBody`, `g_checkNow`,
+  `g_retryAt` and `g_lastSend` in `src/hue.cpp` (using a config generation counter so only the Hue worker mutates its cache).
+- Cleared cached BLE BPM and timestamp on disconnect/rescan so a fast reconnect does not briefly show the previous
+  session's heart rate as live.
+- Cleared `g_err` in `src/hue.cpp` after a successful light `PUT` and skipped reading the discarded body of the 10 s bridge ping.
+- Saved `/config.json` atomically via `/config.json.tmp` and `LittleFS.rename()` so a power loss mid-write does not wipe settings.
+- Updated the `ArduinoOTA` password immediately when `ui.password` is changed in config instead of waiting for reboot.
+- Checked the return value of `configSave()` in `/api/hue/pair`, clamped `seconds` (1–300) in `/api/test`, clamped
+  `onBpm`/`offBpm` (30–230 / 29–229) in config parsing, and detected password-only `wifi.pass` changes in `/api/config`.
+- Updated the OTA UI label and error message to match the release image naming (`*-app.bin`), and had
+  `tools/mock_server.py` read `VERSION` instead of hardcoding `0.3.0`.
+
 ## [0.3.3] - 2027-01-01
 
 ### Changed
