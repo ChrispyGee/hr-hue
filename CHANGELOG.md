@@ -10,6 +10,8 @@ While the major version is 0, minor releases may change the stored settings form
 
 ## [Unreleased]
 
+## [0.3.3] - 2027-01-01
+
 ### Changed
 
 - The status LED's zone flashes are slower: each flash takes 600 ms (300 ms dark) and the pattern repeats every 4 seconds.
@@ -101,7 +103,8 @@ Initial version. Not yet run on hardware.
 - Host unit tests, a UI/firmware pattern check, a mock device server and CI.
 - Hardware guide with enclosure notes.
 
-[Unreleased]: https://github.com/ChrispyGee/hr-hue/compare/v0.3.2...HEAD
+[Unreleased]: https://github.com/ChrispyGee/hr-hue/compare/v0.3.3...HEAD
+[0.3.3]: https://github.com/ChrispyGee/hr-hue/compare/v0.3.2...v0.3.3
 [0.3.2]: https://github.com/ChrispyGee/hr-hue/compare/v0.3.1...v0.3.2
 [0.3.1]: https://github.com/ChrispyGee/hr-hue/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/ChrispyGee/hr-hue/compare/v0.2.0...v0.3.0
