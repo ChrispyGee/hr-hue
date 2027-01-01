@@ -37,5 +37,5 @@ if [ -z "$SKIP_XMC" ]; then
   cp dist/hr-hue-esp32s3-factory.bin "$OUT/hr-hue-$VER-esp32-s3-n16r8-xmc-factory.bin"
 fi
 
-(cd "$OUT" && shasum -a 256 *.bin > SHA256SUMS)
+(cd "$OUT" && shasum -a 256 -- *.bin > SHA256SUMS)
 ls -l "$OUT"
