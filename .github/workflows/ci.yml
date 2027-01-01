@@ -1,29 +1,60 @@
 name: CI
+# Runs on pushes to main and on pull requests. The Release workflow calls it too, so a tag can only publish
+# if these checks pass.
 on:
   push:
+    branches: [main]
   pull_request:
+  workflow_call:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  # Keep in step with the versions the firmware was last built and tested with.
+  PLATFORMIO_VERSION: '6.2.0'
+  ESPTOOL_VERSION: '5.4.0'
 jobs:
+  static-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: { python-version: '3.12' }
+      - name: shellcheck
+        run: shellcheck tools/*.sh dist/flash.sh
+      - name: Python syntax
+        run: python3 -m py_compile tools/*.py
   host-tests:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with: { python-version: '3.12' }
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: { node-version: '20' }
-      - run: pip install platformio
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.platformio
+          key: pio-native-${{ hashFiles('platformio.ini') }}
+      - run: pip install platformio==$PLATFORMIO_VERSION
       - run: pio test -e native
       - run: node tools/test_ui_patterns.js
       - run: python3 tools/check_version.py
   firmware:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with: { python-version: '3.12' }
-      - uses: actions/cache@v4
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.platformio
           key: pio-${{ hashFiles('platformio.ini') }}
-      - run: pip install platformio
+      - run: pip install platformio==$PLATFORMIO_VERSION esptool==$ESPTOOL_VERSION
       - run: pio run -e esp32-s3-n16r8 -e esp32-s3-8mb
+      - name: Firmware size
+        run: python3 tools/size_summary.py | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Check the release packaging still works
+        run: SKIP_XMC=1 tools/package_release.sh

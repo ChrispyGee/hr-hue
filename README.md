@@ -201,8 +201,9 @@ Layout:
 | `tools/` | Mock device server and UI/firmware pattern check |
 | `docs/` | Hardware, shopping list and flashing, configuration reference, HTTP API, firmware updates, troubleshooting, use cases, releasing |
 
-CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs the host tests, the pattern and version checks, and builds both firmware
-environments. Pushing a `v*` tag runs [release.yml](.github/workflows/release.yml), which publishes the images.
+CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs shellcheck, the host tests, the pattern and version checks, builds both firmware
+environments, tests the release packaging and reports the image sizes. Pushing a `v*` tag runs
+[release.yml](.github/workflows/release.yml), which runs those checks first and then publishes the images.
 
 ## Versions
 
