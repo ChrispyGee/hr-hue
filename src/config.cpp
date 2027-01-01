@@ -160,8 +160,8 @@ void configFromJson(Config& c, JsonVariantConst d) {
       o.minBpm = j["minBpm"] | 90;
       o.maxBpm = j["maxBpm"] | 170;
       if (o.maxBpm <= o.minBpm) o.maxBpm = o.minBpm + 1;
-      o.onBpm = j["onBpm"] | 150;
-      o.offBpm = j["offBpm"] | 140;
+      o.onBpm = constrain((int)(j["onBpm"] | 150), 30, 230);
+      o.offBpm = constrain((int)(j["offBpm"] | 140), 29, 229);
       if (o.offBpm >= o.onBpm) o.offBpm = o.onBpm - 1;
       o.dwellSec = constrain((int)(j["dwellSec"] | 5), 0, 120);
       o.noSignal = constrain((int)(j["noSignal"] | 2), 0, 2);
@@ -185,9 +185,17 @@ bool configLoad(Config& c) {
 bool configSave(const Config& c) {
   JsonDocument d;
   configToJson(c, d, false);
-  File f = LittleFS.open("/config.json", "w");
+  File f = LittleFS.open("/config.json.tmp", "w");
   if (!f) return false;
-  serializeJson(d, f);
+  size_t expected = measureJson(d);
+  size_t written = serializeJson(d, f);
+  f.flush();
+  bool ok = written > 0 && written == expected && !f.getWriteError();
   f.close();
+  if (!ok) { LittleFS.remove("/config.json.tmp"); return false; }
+  if (!LittleFS.rename("/config.json.tmp", "/config.json")) {
+    LittleFS.remove("/config.json.tmp");
+    return false;
+  }
   return true;
 }

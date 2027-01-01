@@ -12,7 +12,8 @@ static HueTarget g_target;
 static String g_lastBody[kHueMaxCmds];  // last body sent per light id
 static String g_lastId[kHueMaxCmds];
 static bool g_ok = false;
-static volatile bool g_checkNow = false;  // ask the worker to verify the bridge soon (after a config change)
+static bool g_checkNow = false;  // ask the worker to verify the bridge soon (after a config change)
+static uint32_t g_cfgGen = 0;    // bumped by hueConfigure(); worker resets its private cache on change
 static String g_err;
 static uint32_t g_lastSend = 0;
 static uint32_t g_retryAt = 0;
@@ -132,18 +133,26 @@ static void worker(void*) {
     vTaskDelay(pdMS_TO_TICKS(150));
     if (WiFi.status() != WL_CONNECTED) continue;
     uint32_t now = millis();
-    if ((int32_t)(now - g_retryAt) < 0 || (uint32_t)(now - g_lastSend) < kMinIntervalMs) continue;
-
     xSemaphoreTake(g_mu, portMAX_DELAY);
+    uint32_t retryAt = g_retryAt;
+    uint32_t lastSend = g_lastSend;
+    uint32_t cfgGen = g_cfgGen;
     HueTarget t = g_target;
     String ip = g_ip, key = g_key;
     uint16_t tr = g_transition;
     xSemaphoreGive(g_mu);
+    if ((int32_t)(now - retryAt) < 0 || (uint32_t)(now - lastSend) < kMinIntervalMs) continue;
     if (!ip.length() || !key.length()) continue;
 
     // Colour-type lights are only touched while they are on, so poll their power state.
     static int8_t on[kHueMaxCmds];
     static uint32_t statesAt = 0;
+    static uint32_t seenGen = 0;
+    if (cfgGen != seenGen) {
+      seenGen = cfgGen;
+      for (int i = 0; i < kHueMaxCmds; i++) { g_lastBody[i] = ""; g_lastId[i] = ""; on[i] = -1; }
+      statesAt = 0;
+    }
     bool needStates = false;
     for (int i = 0; i < t.count; i++)
       if (t.cmd[i].kind != HK_NONE && t.cmd[i].kind != HK_ONOFF && t.cmd[i].id[0]) needStates = true;
@@ -167,11 +176,15 @@ static void worker(void*) {
     // With nothing to poll (no colour lights, or everything is quiet) the bridge would never be exercised, so the
     // page could not say whether it is reachable. Check it every 10 s with a tiny request.
     static uint32_t pingAt = 0;
-    if (!needStates && (g_checkNow || (uint32_t)(now - pingAt) >= 10000)) {
-      g_checkNow = false;
+    bool checkNow = false;
+    if (!needStates) {
+      xSemaphoreTake(g_mu, portMAX_DELAY);
+      if (g_checkNow) { checkNow = true; g_checkNow = false; }
+      xSemaphoreGive(g_mu);
+    }
+    if (!needStates && (checkNow || (uint32_t)(now - pingAt) >= 10000)) {
       pingAt = now;
-      String resp;
-      int code = request("GET", ip, "/clip/v2/resource/bridge", key, "", &resp);
+      int code = request("GET", ip, "/clip/v2/resource/bridge", key, "", nullptr);
       xSemaphoreTake(g_mu, portMAX_DELAY);
       if (code == 200) { g_ok = true; g_err = ""; }
       else {
@@ -203,10 +216,12 @@ static void worker(void*) {
     }
 
     if (sent) {
-      g_lastSend = millis();
+      uint32_t done = millis();
       xSemaphoreTake(g_mu, portMAX_DELAY);
+      g_lastSend = done;
       g_ok = !fail;
-      if (fail) { g_err = err; g_retryAt = millis() + 3000; Serial.println("hue: " + err); }
+      if (fail) { g_err = err; g_retryAt = done + 3000; Serial.println("hue: " + err); }
+      else { g_err = ""; }
       xSemaphoreGive(g_mu);
     }
   }
@@ -220,7 +235,7 @@ void hueBegin() {
 void hueConfigure(const String& ip, const String& key, uint16_t transitionMs) {
   xSemaphoreTake(g_mu, portMAX_DELAY);
   g_ip = ip; g_key = key; g_transition = transitionMs;
-  for (int i = 0; i < kHueMaxCmds; i++) { g_lastBody[i] = ""; g_lastId[i] = ""; }  // force resend
+  g_cfgGen++;  // tell the worker to reset its private cache and force resend
   g_retryAt = 0;
   g_ok = false;
   g_err = "";

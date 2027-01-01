@@ -142,7 +142,7 @@ details[open]>summary{margin-bottom:10px}
 <summary><h2>Firmware</h2><small id="fwSum"></small></summary>
   <small>Running: <span id="fwVer">…</span></small>
   <div class="row">
-    <div><label>Application image (hr-hue-esp32s3-app.bin)</label><input type="file" id="fwFile" accept=".bin"></div>
+    <div><label>Application image (hr-hue-&lt;version&gt;-esp32-s3-…-app.bin)</label><input type="file" id="fwFile" accept=".bin"></div>
     <button class="sec" onclick="fwUpload()">Upload &amp; reboot</button>
   </div>
   <progress id="fwBar" value="0" max="100" style="width:100%;display:none"></progress>
@@ -154,6 +154,7 @@ details[open]>summary{margin-bottom:10px}
 </main>
 <script>
 const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ZN=['Rest (below zone 1)','Zone 1','Zone 2','Zone 3','Zone 4','Zone 5','No signal'];
 let cfg=null, lights=[];
 const sortLights=a=>a.slice().sort((x,y)=>(x.name||'').localeCompare(y.name||'',undefined,{numeric:true,sensitivity:'base'}));
@@ -227,7 +228,7 @@ function renderOuts(){
     if(o.mode=='onoff')f=num(i,'onBpm','On at ≥ bpm',30,230)+num(i,'offBpm','Off at ≤ bpm',30,230)+num(i,'dwellSec','Hold (s)',0,120)+
       `<div><label>When signal lost</label><select onchange="cfg.outputs[${i}].noSignal=+this.value">${opts([[0,'Leave as is'],[1,'Turn on'],[2,'Turn off']],o.noSignal)}</select></div>`;
     const d=document.createElement('div');d.className='zone';
-    d.innerHTML=`<div class="row"><div style="flex:2"><label>Light</label><b style="min-width:0">${o.name||o.id}</b></div>
+    d.innerHTML=`<div class="row"><div style="flex:2"><label>Light</label><b style="min-width:0">${esc(o.name||o.id)}</b></div>
       <div><label>Behaviour</label><select onchange="cfg.outputs[${i}].mode=this.value;renderOuts()">${opts(modesFor(o.id),o.mode)}</select></div>
       <button class="sec" onclick="cfg.outputs.splice(${i},1);renderOuts();fillAdd()">Remove</button></div>
       <div class="row">${f}</div>`;
@@ -237,7 +238,7 @@ function renderOuts(){
 }
 function fillAdd(){
   const used=new Set(cfg.outputs.map(o=>o.id));
-  $('addSel').innerHTML=lights.filter(l=>!used.has(l.id)).map(l=>`<option value="${l.id}">${l.name}${l.gradient?' (gradient)':l.color?' (colour)':l.dimming?' (dimmable)':' (on/off)'}</option>`).join('')||'<option value="">— load lights first —</option>';
+  $('addSel').innerHTML=lights.filter(l=>!used.has(l.id)).map(l=>`<option value="${esc(l.id)}">${esc(l.name)}${l.gradient?' (gradient)':l.color?' (colour)':l.dimming?' (dimmable)':' (on/off)'}</option>`).join('')||'<option value="">— load lights first —</option>';
 }
 function addOut(){
   if(cfg.outputs.length>=6)return msg('Maximum 6 lights');
@@ -332,7 +333,7 @@ function fwUpload(){
 }
 async function reboot(){if(!confirm('Restart the board? Unsaved changes on this page are lost.'))return;await api('/api/reboot',{});msg('Rebooting… reload in ~15 s')}
 
-function pill(t,ok){return `<span class="pill ${ok===true?'ok':ok===false?'bad':''}">${t}</span>`}
+function pill(t,ok){return `<span class="pill ${ok===true?'ok':ok===false?'bad':''}">${esc(t)}</span>`}
 async function poll(){
   try{
     const s=await api('/api/status');
@@ -343,15 +344,16 @@ async function poll(){
     const sw=(s.outOn||[]).map((v,i)=>v<0?'':pill((cfg.outputs[i]?cfg.outputs[i].name:'Light')+': '+(v?'ON':'off'),null)).join('');
     $('pills').innerHTML=pill(s.demo&&s.demo.on?'Demo sweep':s.sim?'Simulated':s.bleConnected?'HR source: '+(s.watch||'connected'):'HR source: searching…',s.sim||s.bleConnected||(s.demo&&s.demo.on))+
       pill(s.signal?(s.zone==0?'Rest':'Zone '+s.zone):'No signal',s.signal)+
-      pill(!s.hueConfigured?'Hue: not paired':s.hueOk?'Hue OK · '+s.hueIp:'Hue '+s.hueIp+': '+(s.hueError||'waiting'),s.hueConfigured?s.hueOk:false)+
-      sw+pill(s.ap?'This device (setup AP) '+s.ip:'This device '+s.ip,null);
+      pill(!s.hueConfigured?'Hue: not paired':s.hueOk?'Hue OK · '+(s.hueIp):'Hue '+(s.hueIp)+': '+(s.hueError||'waiting'),s.hueConfigured?s.hueOk:false)+
+      sw+pill((s.ap?'This device (setup AP) ':'This device ')+(s.ip),null);
     if(cfg)$('zonebar').style.background=prev(s.signal?cfg.zones[s.zone]:cfg.noSignal);
     const d=await api('/api/devices');
     hrState(s,d);
-    $('devs').innerHTML=d.length?d.map(x=>`<div><button class="sec" onclick="pickDev('${x.addr}')">Use</button> ${x.name||'(unnamed)'} <small>${x.addr} · ${x.rssi} dBm</small></div>`).join(''):'<small>No heart-rate devices seen yet.</small>';
+    $('devs').innerHTML=d.length?d.map(x=>`<div><button class="sec" data-addr="${esc(x.addr)}">Use</button> ${esc(x.name||'(unnamed)')} <small>${esc(x.addr)} · ${esc(x.rssi)} dBm</small></div>`).join(''):'<small>No heart-rate devices seen yet.</small>';
   }catch(e){}
   setTimeout(poll,1500);
 }
+$('devs').addEventListener('click',e=>{const b=e.target.closest('button[data-addr]');if(b)pickDev(b.dataset.addr)});
 if(location.hash=='#expand')document.querySelectorAll('details').forEach(d=>d.open=true);
 (async()=>{cfg=await api('/api/config');fill();
   if(cfg.hue.keySet&&cfg.hue.ip){const r=await api('/api/hue/lights');if(Array.isArray(r)){lights=sortLights(r);fillAdd();renderOuts()}}

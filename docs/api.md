@@ -16,7 +16,7 @@ in a POST keep the stored value.
 | GET | `/api/hue/discover` | | `{ok, ip}` via mDNS (same network segment only), or `{ok:false, message}` |
 | POST | `/api/hue/pair` | `{ip}` | Pairs (press the bridge link button first); saves the app key |
 | GET | `/api/hue/lights` | | `[{id, name, archetype, gradient, color, dimming, points}]` |
-| POST | `/api/test` | `{zone, plug, seconds}` | Overrides the lights for a while. `zone`: 0-5, -1 = no-signal palette, -2 = none. `plug`: 1 on, 0 off, -1 = none (applies to on/off lights). Colour, gradient and brightness lights are only changed if they are already on |
+| POST | `/api/test` | `{zone, plug, seconds}` | Overrides the lights for a while (`seconds` is clamped to 1–300). `zone`: 0-5, -1 = no-signal palette, -2 = none. `plug`: 1 on, 0 off, -1 = none (applies to on/off lights). Colour, gradient and brightness lights are only changed if they are already on |
 | POST | `/api/demo` | `{action, hold}` | Demo sweep. `action`: `start` (default) or `stop`. `hold`: seconds to hold each step (3-60, raised if needed so every hold-before-change timer can finish). Climbs rest, zone 1 to 5, then back down to rest through the normal zone and on/off logic. A manual test stops it. Progress is in `/api/status` under `demo` |
 | POST | `/api/sim` | `{enabled, bpm}` | Simulated heart rate |
 | POST | `/api/reboot` | | Restarts the board |
