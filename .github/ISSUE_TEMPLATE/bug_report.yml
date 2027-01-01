@@ -1,0 +1,38 @@
+name: Bug report or hardware test result
+description: Something does not work, or you tried a board and want to report how it went (the 8 MB images are untested).
+body:
+  - type: dropdown
+    id: board
+    attributes:
+      label: Board and image
+      options:
+        - ESP32-S3 N16R8, standard bootloader image
+        - ESP32-S3 N16R8, XMC flash image
+        - ESP32-S3 8 MB flash (esp32-s3-8mb, untested)
+        - Built from source for another board
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Firmware version
+      description: Shown at the bottom of the web page and in /api/status (for example 0.3.3).
+    validations:
+      required: true
+  - type: input
+    id: source
+    attributes:
+      label: Heart-rate source
+      description: The watch, strap or app that sends the heart rate, and how it is set to broadcast.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Serial log or BLE scan
+      description: Output from the serial monitor (115200 baud) covering the problem. Remove your Wi-Fi name, passwords and Hue key first.
+      render: text

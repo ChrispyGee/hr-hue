@@ -20,7 +20,9 @@ tools/package_release.sh            # collect the release images into dist/relea
 tools/screenshots.sh                # regenerate docs/img/ from the mock device (needs Chrome)
 ```
 
-CI runs the host tests, the pattern check, the version check and the firmware build. Run the first four before committing.
+CI runs shellcheck (`tools/*.sh`, `dist/flash.sh`), the host tests, the pattern check, the version check, the firmware builds and a
+test of the release packaging. Run the first four commands above before committing. Actions are pinned to commit SHAs and
+Dependabot proposes updates; `platform` in `platformio.ini` and the PlatformIO and esptool versions in `ci.yml` are pinned.
 
 Flashing and updating (details in [docs/hardware.md](docs/hardware.md) and [docs/updating.md](docs/updating.md)):
 

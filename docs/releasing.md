@@ -43,8 +43,8 @@ Add a line under `## [Unreleased]` in `CHANGELOG.md` with every change a user wo
    git push origin main v0.4.0
    ```
 
-6. Pushing the tag starts the *Release* workflow (`.github/workflows/release.yml`). It checks that the tag matches
-   `VERSION`, builds the firmware, runs `tools/package_release.sh`, and publishes a GitHub release with the images,
+6. Pushing the tag starts the *Release* workflow (`.github/workflows/release.yml`). It first runs the CI checks, then
+   checks that the tag is on `main` and matches `VERSION`, builds the firmware, runs `tools/package_release.sh`, and publishes a GitHub release with the images,
    `SHA256SUMS` and notes (the changelog section plus a warning that the images are for the N16R8 design only). Check the
    release page afterwards.
 
