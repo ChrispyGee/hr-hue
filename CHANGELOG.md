@@ -10,12 +10,22 @@ While the major version is 0, minor releases may change the stored settings form
 
 ## [Unreleased]
 
+## [0.3.4] - 2027-01-01
+
 ### Security
 
 - Escaped device names, light names, addresses and error strings rendered into the web UI (`innerHTML`), and replaced
   the inline `onclick` handler on detected BLE devices with a delegated click listener.
 - Fixed stale OTA upload state in `/api/update` so an empty POST cannot reuse auth state from a previous upload or
   trigger an unintended reboot.
+
+### Changed
+
+- The release images are now built with the pinned pioarduino platform 55.03.312 (Arduino core 3.3.12), the one the firmware
+  has been tested with on the board. Earlier release images were built by CI with a newer platform from the PlatformIO
+  registry (Arduino core 4.0.0), which has not been run on hardware.
+- CI runs shellcheck and the release packaging, reports image sizes, and must pass before a tag can publish a release.
+  Added Dependabot for GitHub Actions, issue and pull request templates, and `SECURITY.md`.
 
 ### Fixed
 
@@ -124,7 +134,8 @@ Initial version. Not yet run on hardware.
 - Host unit tests, a UI/firmware pattern check, a mock device server and CI.
 - Hardware guide with enclosure notes.
 
-[Unreleased]: https://github.com/ChrispyGee/hr-hue/compare/v0.3.3...HEAD
+[Unreleased]: https://github.com/ChrispyGee/hr-hue/compare/v0.3.4...HEAD
+[0.3.4]: https://github.com/ChrispyGee/hr-hue/compare/v0.3.3...v0.3.4
 [0.3.3]: https://github.com/ChrispyGee/hr-hue/compare/v0.3.2...v0.3.3
 [0.3.2]: https://github.com/ChrispyGee/hr-hue/compare/v0.3.1...v0.3.2
 [0.3.1]: https://github.com/ChrispyGee/hr-hue/compare/v0.3.0...v0.3.1
