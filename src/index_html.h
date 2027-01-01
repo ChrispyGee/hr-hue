@@ -289,9 +289,9 @@ function hrState(s,devs){
   let t;
   if(s.demo&&s.demo.on)t=pill('Demo sweep running',null)+' <small>The demo replaces the real heart rate while it runs.</small>';
   else if(s.sim)t=pill('Simulated heart rate',null)+' <small>Untick “Simulate heart rate” under Test to use the real source.</small>';
-  else if(s.bleConnected&&s.signal)t=pill('✓ Connected to '+esc(s.watch||'heart-rate source')+' · '+s.bpm+' bpm',true);
-  else if(s.bleConnected)t=pill('Connected to '+esc(s.watch||'heart-rate source')+', no heart-rate data',false)+' <small>Check the strap is worn or the watch is broadcasting.</small>';
-  else if(seen.length){const x=seen[0];t=pill('Detected '+esc(x.name||x.addr)+' · '+x.rssi+' dBm',null)+' <small>connecting…</small>'}
+  else if(s.bleConnected&&s.signal)t=pill('✓ Connected to '+(s.watch||'heart-rate source')+' · '+s.bpm+' bpm',true);
+  else if(s.bleConnected)t=pill('Connected to '+(s.watch||'heart-rate source')+', no heart-rate data',false)+' <small>Check the strap is worn or the watch is broadcasting.</small>';
+  else if(seen.length){const x=seen[0];t=pill('Detected '+(x.name||x.addr)+' · '+x.rssi+' dBm',null)+' <small>connecting…</small>'}
   else if((devs||[]).length)t=pill('Not found',false)+' <small>'+devs.length+' other device'+(devs.length>1?'s':'')+' seen, none matching your selection.</small>';
   else t=pill('Searching…',null)+' <small>No heart-rate devices seen yet. On a Garmin watch, toggle Broadcast Heart Rate off and on.</small>';
   $('hrState').innerHTML=t;
@@ -333,7 +333,7 @@ function fwUpload(){
 }
 async function reboot(){if(!confirm('Restart the board? Unsaved changes on this page are lost.'))return;await api('/api/reboot',{});msg('Rebooting… reload in ~15 s')}
 
-function pill(t,ok){return `<span class="pill ${ok===true?'ok':ok===false?'bad':''}">${t}</span>`}
+function pill(t,ok){return `<span class="pill ${ok===true?'ok':ok===false?'bad':''}">${esc(t)}</span>`}
 async function poll(){
   try{
     const s=await api('/api/status');
@@ -341,11 +341,11 @@ async function poll(){
     if(s.version){$('ver').textContent='v'+s.version;$('fwSum').textContent='v'+s.version+(s.git?' ('+s.git+')':'');$('fwVer').textContent='version '+s.version+(s.git?' ('+s.git+')':'')+' · built '+s.fw}else if(s.fw)$('fwVer').textContent=s.fw;
     demoShow(s.demo);
     $('wifiSum').textContent=(s.ap?'setup access point ':'')+s.ip+(cfg&&cfg.wifi&&cfg.wifi.ssid?' · '+cfg.wifi.ssid:'');
-    const sw=(s.outOn||[]).map((v,i)=>v<0?'':pill(esc(cfg.outputs[i]?cfg.outputs[i].name:'Light')+': '+(v?'ON':'off'),null)).join('');
-    $('pills').innerHTML=pill(s.demo&&s.demo.on?'Demo sweep':s.sim?'Simulated':s.bleConnected?'HR source: '+esc(s.watch||'connected'):'HR source: searching…',s.sim||s.bleConnected||(s.demo&&s.demo.on))+
+    const sw=(s.outOn||[]).map((v,i)=>v<0?'':pill((cfg.outputs[i]?cfg.outputs[i].name:'Light')+': '+(v?'ON':'off'),null)).join('');
+    $('pills').innerHTML=pill(s.demo&&s.demo.on?'Demo sweep':s.sim?'Simulated':s.bleConnected?'HR source: '+(s.watch||'connected'):'HR source: searching…',s.sim||s.bleConnected||(s.demo&&s.demo.on))+
       pill(s.signal?(s.zone==0?'Rest':'Zone '+s.zone):'No signal',s.signal)+
-      pill(!s.hueConfigured?'Hue: not paired':s.hueOk?'Hue OK · '+esc(s.hueIp):'Hue '+esc(s.hueIp)+': '+esc(s.hueError||'waiting'),s.hueConfigured?s.hueOk:false)+
-      sw+pill((s.ap?'This device (setup AP) ':'This device ')+esc(s.ip),null);
+      pill(!s.hueConfigured?'Hue: not paired':s.hueOk?'Hue OK · '+(s.hueIp):'Hue '+(s.hueIp)+': '+(s.hueError||'waiting'),s.hueConfigured?s.hueOk:false)+
+      sw+pill((s.ap?'This device (setup AP) ':'This device ')+(s.ip),null);
     if(cfg)$('zonebar').style.background=prev(s.signal?cfg.zones[s.zone]:cfg.noSignal);
     const d=await api('/api/devices');
     hrState(s,d);
